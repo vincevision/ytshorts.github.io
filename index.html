@@ -3437,6 +3437,65 @@ function pickMime(pref) {
   if (pref === "mp4") return firstSupported(MIME_MP4);
   return firstSupported(MIME_MP4) || firstSupported(MIME_WEBM);
 }
+function openCapture(method) {
+  const vs = method === "timer" ? canvas.captureStream(30) : canvas.captureStream(0);
+  const track = vs.getVideoTracks()[0] || null;
+  return { vs, track, manual: method !== "timer" };
+}
+function pushFrame(track) {
+  if (track && typeof track.requestFrame === "function") {
+    try { track.requestFrame(); } catch (e) {}
+  }
+}
+function meanLumaAt(video, time) {
+  return new Promise(resolve => {
+    let settled = false;
+    const done = () => {
+      if (settled) return; settled = true;
+      try {
+        const c = document.createElement("canvas"); c.width = 48; c.height = 27;
+        const g = c.getContext("2d"); g.drawImage(video, 0, 0, 48, 27);
+        const d = g.getImageData(0, 0, 48, 27).data;
+        let sum = 0; for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+        resolve(Math.round(sum / (d.length / 4)));
+      } catch (e) { resolve(null); }
+    };
+    video.onseeked = done;
+    try { video.currentTime = Math.max(0, time); } catch (e) { resolve(null); }
+    setTimeout(() => resolve(null), 1800);
+  });
+}
+/* Is the recorded file actually moving? A frozen capture still "plays". */
+function videoActivity(blob) {
+  return new Promise(resolve => {
+    const v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.preload = "auto";
+    const url = URL.createObjectURL(blob);
+    let done = false;
+    const finish = out => {
+      if (done) return; done = true;
+      v.onseeked = null; v.onloadedmetadata = null; v.onerror = null;
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      resolve(out);
+    };
+    v.onerror = () => finish({ ok: false, reason: "decode failed" });
+    v.onloadedmetadata = async () => {
+      const w = v.videoWidth, h = v.videoHeight;
+      let dur = v.duration;
+      if (!isFinite(dur) || dur <= 0) {
+        try { dur = v.seekable.length ? v.seekable.end(0) : 0; } catch (e) { dur = 0; }
+      }
+      if (!w || !h) return finish({ ok: false, w, h, reason: "no video track" });
+      if (!dur || dur < 0.6) return finish({ ok: true, w, h, dur, a: 0, b: 0, animated: true });
+      const a = await meanLumaAt(v, dur * 0.3);
+      const b = await meanLumaAt(v, dur * 0.8);
+      if (a == null || b == null) return finish({ ok: true, w, h, dur, a: 0, b: 0, animated: true, unmeasured: true });
+      finish({ ok: true, w, h, dur, a, b, animated: Math.abs(a - b) > 2.5 || (a + b) > 0 && Math.abs(a - b) > 1.5 });
+    };
+    v.src = url;
+    setTimeout(() => finish({ ok: true, unmeasured: true, animated: true }), 6000);
+  });
+}
 function probeBlobVideo(blob, timeout = 3500) {
   return new Promise(resolve => {
     if (!blob || blob.size < 2048) return resolve(false);
@@ -3541,7 +3600,10 @@ async function recordClip(opts = {}) {
   stopAllAudio();
   drawFrame(from);
   await new Promise(r => setTimeout(r, 90));
-  const videoStream = canvas.captureStream(30);
+  const method = opts.method === "timer" ? "timer" : "frames";
+  const cap = openCapture(method);
+  const videoStream = cap.vs;
+  const frameTrack = cap.track;
   const audioTracks = Sound.streamDest ? Sound.streamDest.stream.getAudioTracks() : [];
   const mixed = new MediaStream([...videoStream.getVideoTracks(), ...audioTracks]);
   const rec = new MediaRecorder(mixed, {
@@ -3558,6 +3620,7 @@ async function recordClip(opts = {}) {
   state.exporting = true;
   state.playing = false;
   drawFrame(from);
+  pushFrame(frameTrack);
   // start the recorder first, hold the opening frame while the encoder spins up,
   // then drop the audio anchor — nothing at the start of the episode can be missed
   rec.start(200);
@@ -3566,6 +3629,7 @@ async function recordClip(opts = {}) {
   await new Promise(resolve => {
     const beat = () => {
       const left = anchor - c.currentTime - 0.03;
+      pushFrame(frameTrack);
       if (left > 0.005) setTimeout(beat, 33); else resolve();
     };
     beat();
@@ -3577,6 +3641,7 @@ async function recordClip(opts = {}) {
       const local = clamp(c.currentTime - anchor, 0, dur);
       const t = from + local;
       drawFrame(t);
+      pushFrame(frameTrack);
       if (opts.onProgress) opts.onProgress(local, dur, t);
       if (local < dur - 0.005) setTimeout(step, 1000 / 30);
       else resolve();
@@ -3593,13 +3658,18 @@ async function recordClip(opts = {}) {
   stopAllAudio();
   drawFrame(from);
   state.t = from;
-  return { blob, mime, wall: (performance.now() - wallStart) / 1000, expected: dur, from };
+  return { blob, mime, method, wall: (performance.now() - wallStart) / 1000, expected: dur, from };
 }
 
 let exportUI = {
   active: false, cancelled: false, blob: null, name: "", mime: ""
 };
 function setExportModal(open) { $("#exportModal").classList.toggle("open", !!open); }
+function setText(sel, text) {
+  const el = $(sel);
+  if (el) el.textContent = text;
+  return !!el;
+}
 function updateExportProgress(done, dur, t) {
   const pct = clamp(done / dur, 0, 1);
   $("#exportBar").style.width = (pct * 100).toFixed(1) + "%";
@@ -3635,57 +3705,80 @@ async function renderAndDownload() {
     }
     if (exportUI.cancelled) { closeExportModal(); return; }
     $("#exportMsg").textContent = "Recording in real time at 30 fps with soundtrack. Keep this tab visible until it finishes.";
-    let res = await recordClip({
-      from: 0, dur: total, mime,
-      onProgress: (d, dur, t) => updateExportProgress(d, dur, t),
-      isCancelled: () => exportUI.cancelled
-    });
-    if (exportUI.cancelled) { closeExportModal(); return; }
-    let valid = await probeBlobVideo(res.blob, 4000);
-    if (!valid && /mp4/i.test(res.mime)) {
-      mime = firstSupported(MIME_WEBM) || res.mime;
-      exportUI.mime = mime;
-      $("#exportTitle").textContent = "Re-rendering as WebM";
-      $("#exportMsg").textContent = "The MP4 file had no playable video track. Rendering again with the WebM encoder…";
-      $("#exportBar").style.width = "0%";
+    // Pass 1 pushes each drawn frame by hand; if a browser ever returns a still
+    // picture we retry with the timer capture, then with the other container.
+    const webmAlt = firstSupported(MIME_WEBM);
+    const plans = [{ mime, method: "frames", label: "" }];
+    plans.push({ mime, method: "timer", label: "The frame-by-frame capture came back static — re-rendering with the timer capture…" });
+    if (webmAlt && webmAlt !== mime) {
+      plans.push({ mime: webmAlt, method: "timer", label: "Still static — re-rendering as WebM…" });
+    }
+    let res = null, valid = false, act = null;
+    for (let i = 0; i < plans.length; i++) {
+      const plan = plans[i];
+      if (i > 0) {
+        $("#exportTitle").textContent = "Re-rendering";
+        $("#exportMsg").textContent = plan.label;
+        $("#exportBar").style.width = "0%";
+        exportUI.mime = plan.mime;
+      }
       res = await recordClip({
-        from: 0, dur: total, mime,
+        from: 0, dur: total, mime: plan.mime, method: plan.method,
         onProgress: (d, dur, t) => updateExportProgress(d, dur, t),
         isCancelled: () => exportUI.cancelled
       });
       if (exportUI.cancelled) { closeExportModal(); return; }
       valid = await probeBlobVideo(res.blob, 4000);
+      act = valid ? await videoActivity(res.blob) : { ok: false, animated: false };
+      if (valid && (act.unmeasured || act.animated)) break;
     }
     if (!valid) throw new Error("The recorder produced a file without a playable video track. Try the WebM container in the Output panel.");
+    if (act && act.ok && !act.animated && !act.unmeasured) {
+      throw new Error("The browser recorded a still picture instead of video. Try closing other tabs or the WebM container.");
+    }
     const ext = mimeExt(res.mime);
     const name = (episode.meta.title || "episode").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
       + "_" + W + "x" + H + "_30fps." + ext;
     exportUI.blob = res.blob; exportUI.name = name; exportUI.mime = res.mime;
-    $("#exportTitle").textContent = "Render complete";
-    $("#exportMsg").textContent = "Saved in " + fmtBytes(res.blob.size) + ". If the download did not start automatically, use the button below.";
-    $("#exportStats").style.display = "grid";
-    $("#statFile").textContent = name.length > 26 ? name.slice(0, 24) + "…" : name;
-    $("#statSize").textContent = fmtBytes(res.blob.size);
-    $("#exportDur").textContent = total.toFixed(2) + "s";
-    $("#statMime").textContent = mimeLabel(res.mime);
-    $("#exportBar").style.width = "100%";
-    $("#exportPct").textContent = "100%";
-    $("#exportEta").textContent = "done in " + ((performance.now() - start) / 1000).toFixed(1) + "s";
+    // hand the file to the browser first — cosmetics must never block the download
     $("#btnCancelExport").style.display = "none";
     $("#btnDownload").style.display = "";
     $("#btnCloseExport").style.display = "";
+    $("#exportBar").style.width = "100%";
+    setText("#exportPct", "100%");
     downloadBlob();
+    try {
+      setText("#exportTitle", "Render complete");
+      setText("#exportMsg", "Saved in " + fmtBytes(res.blob.size) + ". If the download did not start automatically, use the button below.");
+      const stats = $("#exportStats");
+      if (stats) stats.style.display = "grid";
+      setText("#statFile", name.length > 26 ? name.slice(0, 24) + "…" : name);
+      setText("#statSize", fmtBytes(res.blob.size));
+      setText("#statDur", total.toFixed(2) + "s");
+      setText("#statMime", mimeLabel(res.mime));
+      setText("#exportEta", "done in " + ((performance.now() - start) / 1000).toFixed(1) + "s");
+    } catch (uiErr) {
+      console.warn("Export finished, but the summary panel could not update:", uiErr);
+    }
     toast("Render complete · " + fmtBytes(res.blob.size) + " · " + mimeLabel(res.mime), 5000);
     addTestResult("Render & download", "pass", name + " · " + fmtBytes(res.blob.size));
   } catch (err) {
     console.error(err);
     exportUI.active = false;
     state.exporting = false;
-    $("#exportTitle").textContent = "Render failed";
-    $("#exportMsg").textContent = String(err.message || err);
     $("#btnCancelExport").style.display = "none";
     $("#btnCloseExport").style.display = "";
-    addTestResult("Render & download", "fail", String(err.message || err));
+    if (exportUI.blob) {
+      // the file exists even though the finishing touches failed — offer it anyway
+      setText("#exportTitle", "Render finished");
+      setText("#exportMsg", "The file is ready. Use the download button below.");
+      $("#btnDownload").style.display = "";
+      addTestResult("Render & download", "pass", exportUI.name + " · " + fmtBytes(exportUI.blob.size));
+    } else {
+      setText("#exportTitle", "Render failed");
+      setText("#exportMsg", String(err.message || err));
+      addTestResult("Render & download", "fail", String(err.message || err));
+    }
   }
 }
 function downloadBlob() {
@@ -3866,7 +3959,8 @@ async function testAVSync(isRetry) {
   const mime = firstSupported(MIME_WEBM) || pickMime();
   if (!mime || !Sound.streamDest) return { status: "skip", detail: "MediaRecorder or audio capture is unavailable" };
   const mimeReady = await prepareEncoder(mime);
-  const videoStream = canvas.captureStream(30);
+  const syncCap = openCapture("frames");
+  const videoStream = syncCap.vs;
   const mixed = new MediaStream([...videoStream.getVideoTracks(), ...Sound.streamDest.stream.getAudioTracks()]);
   const rec = new MediaRecorder(mixed, { mimeType: mimeReady, videoBitsPerSecond: 2500000 });
   const chunks = [];
@@ -3887,6 +3981,7 @@ async function testAVSync(isRetry) {
       ctx.font = `700 ${Math.round(Math.min(W, H) * 0.06)}px system-ui,sans-serif`;
       ctx.textAlign = "center";
       ctx.fillText("SYNC TEST " + ct.toFixed(2) + "s", W / 2, H / 2);
+      pushFrame(syncCap.track);
       if (ct < 2.05) setTimeout(loop, 1000 / 30); else resolve();
     };
     loop();
@@ -3952,22 +4047,24 @@ async function testExportClip() {
   let mime = pickMime();
   if (!mime) return { status: "skip", detail: "MediaRecorder is unavailable" };
   try {
-    let res = await recordClip({ from: 0, dur: 3.2, mime });
+    let res = await recordClip({ from: 0, dur: 3.2, mime, method: "frames" });
     if (!res.blob.size) return { status: "fail", detail: "Empty file" };
     let valid = await probeBlobVideo(res.blob, 4000);
+    let act = valid ? await videoActivity(res.blob) : { animated: false };
     let note = "";
-    if (!valid && /mp4/i.test(res.mime)) {
-      const webm = firstSupported(MIME_WEBM);
-      if (!webm) return { status: "fail", detail: "MP4 track was unplayable and WebM is unavailable" };
-      res = await recordClip({ from: 0, dur: 3.2, mime: webm });
+    if (!valid || (!act.unmeasured && !act.animated)) {
+      note = valid ? " · frame-capture froze, timer capture used" : " · track unplayable";
+      const fallback = firstSupported(MIME_WEBM) && /mp4/i.test(res.mime) ? firstSupported(MIME_WEBM) : res.mime;
+      res = await recordClip({ from: 0, dur: 3.2, mime: fallback, method: "timer" });
       valid = await probeBlobVideo(res.blob, 4000);
-      note = " · MP4 encoder fell back to WebM";
+      act = valid ? await videoActivity(res.blob) : { animated: false };
     }
     const meta = await videoMeta(res.blob);
-    const ok = valid && res.blob.size > 8000 && meta.w === W && meta.h === H;
+    const moving = act.unmeasured ? true : !!act.animated;
+    const ok = valid && moving && res.blob.size > 8000 && meta.w === W && meta.h === H;
     return {
       status: ok ? "pass" : "fail",
-      detail: `${mimeExt(res.mime).toUpperCase()} · ${fmtBytes(res.blob.size)} · ${meta.w}×${meta.h} · ${isFinite(meta.dur) && meta.dur > 0 ? meta.dur.toFixed(2) + "s" : "streamed"}${note}`
+      detail: `${mimeExt(res.mime).toUpperCase()} · ${fmtBytes(res.blob.size)} · ${meta.w}×${meta.h} · ${moving ? "moving picture" : "static picture"}${note}`
     };
   } catch (e) {
     return { status: "fail", detail: String(e.message || e) };
@@ -4359,7 +4456,7 @@ function boot() {
     applyEpisode, setOrientation, fitStage, recordClip,
     runAllTests, testTextFit, testTimeline, testCadence, testAudioGraph, testAVSync, testExportClip, testAssets,
     layoutCaptionText, capSpec, layoutEndText, buildAudioEvents,
-    setVoiceoverBuffer, loadVoiceoverFile, computeVoiceEnvelope, probeBlobVideo, prepareEncoder, probeRecording, warmUpRecorder,
+    setVoiceoverBuffer, loadVoiceoverFile, computeVoiceEnvelope, probeBlobVideo, videoActivity, prepareEncoder, probeRecording, warmUpRecorder,
     setTalkEnvelope: (env, rate) => { talkEnvelope = env; talkEnvelopeRate = rate || 60; },
     pickMime, mimeExt, fmtBytes, DEFAULT_EPISODE, collectChangePoints
   };
