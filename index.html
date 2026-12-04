@@ -241,7 +241,7 @@
         <div class="badge"><span class="dot"></span><span id="badgeRes">1080 × 1920</span></div>
         <div class="badge" id="badgeFps">30 fps</div>
         <div class="badge mono" id="badgeTime">00:00.00 / 00:35.00</div>
-        <div class="badge mono" id="badgeBuild" title="Build stamp — lets you confirm the latest version is loaded">webm&nbsp;b5</div>
+        <div class="badge mono" id="badgeBuild" title="Build stamp — lets you confirm the latest version is loaded">webm&nbsp;b6</div>
       </div>
       <div class="stageHint">Space play · R restart · E export · T tests</div>
     </div>
@@ -299,6 +299,7 @@
               <option value="wrong-transfer">Ep 1 · Wrong Transfer</option>
               <option value="lost-wallet">Ep 2 · The Lost Wallet</option>
               <option value="rewind">Ep 3 · The 10-Second Rewind</option>
+              <option value="phone-one">Ep 4 · Phone at 1%</option>
               <option value="custom">Custom — apply box</option>
             </select>
             <button id="btnResetJson" class="btn small ghost">Reset</button>
@@ -311,7 +312,7 @@
             <button id="btnApplyJson" class="btn small primary" style="flex:1">Apply JSON</button>
             <button id="btnCopyJson" class="btn small">Copy</button>
           </div>
-          <div class="hint">Three episodes ship as presets: “Wrong Transfer”, “The Lost Wallet” and “The 10-Second Rewind”. Pick one, then edit the JSON: scenes, props, camera, captions, sound cues and timings all live here. New episodes need no code changes.</div>
+          <div class="hint">Four editable episode presets include “Phone at 1%”, in the new Stick Comedy style. To reuse it, set a scene’s bg to “stick” and choose an action from Episode 4. Pick one, then edit the JSON: scenes, props, camera, captions, sound cues and timings all live here. New episodes need no code changes.</div>
         </div>
       </section>
 
@@ -1066,15 +1067,38 @@ const EPISODE_3 = {
 };
 
 
+/* Stick Comedy is an editable JSON-driven scene style. */
+const EPISODE_4 = {
+  meta:{title:"Phone at 1%", episode:4, fps:30, style:"stick-comedy", noNarration:true, loopStyle:"stick"},
+  chars:{}, endCard:null,
+  scenes:[
+    {id:"b1",title:"One percent!",dur:2,bg:"stick",action:"alarm",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1.1,zoom:1.1,fx:.5,fy:.4}],events:[{at:0,type:"sfx",name:"alarm"},{at:1.2,type:"sfx",name:"alarm"}],caps:[{at:.05,dur:1.8,text:"1%?!"}]},
+    {id:"b2",title:"Sprint!",dur:2,bg:"stick",action:"run",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.04,fx:.55,fy:.5}],events:[{at:.05,type:"sfx",name:"runsteps"},{at:1,type:"sfx",name:"whoosh"}],caps:[{at:.08,dur:1.75,text:"GO!"}]},
+    {id:"b3",title:"Slip and fly",dur:2,bg:"stick",action:"slip",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.05,fx:.5,fy:.46}],events:[{at:.05,type:"sfx",name:"slip"},{at:.9,type:"sfx",name:"boing"},{at:1.45,type:"shake",power:6}],caps:[{at:.1,dur:1.7,text:"WHOA!"}]},
+    {id:"b4",title:"Too short",dur:2,bg:"stick",action:"short",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.07,fx:.5,fy:.45}],events:[{at:.15,type:"sfx",name:"failbuzz"},{at:1.1,type:"sfx",name:"stretch"}],caps:[{at:.1,dur:1.8,text:"Too short!"}]},
+    {id:"b5",title:"Stretch",dur:2,bg:"stick",action:"stretch",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.03,fx:.5,fy:.5}],events:[{at:.05,type:"sfx",name:"stretch"},{at:1.05,type:"sfx",name:"boing"}],caps:[{at:.1,dur:1.75,text:"Just a little more..."}]},
+    {id:"b6",title:"Move the bed",dur:2,bg:"stick",action:"bed",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.04,fx:.5,fy:.5}],events:[{at:.05,type:"sfx",name:"strain"},{at:1,type:"sfx",name:"rumble"}],caps:[{at:.1,dur:1.8,text:"Move the bed!"}]},
+    {id:"b7",title:"Wall cracks",dur:2,bg:"stick",action:"crack",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1.03,fx:.5,fy:.5},{at:1,zoom:1.08,fx:.55,fy:.45}],events:[{at:.05,type:"sfx",name:"rumble"},{at:.5,type:"sfx",name:"wallcrack"},{at:.5,type:"shake",power:9}],caps:[{at:.1,dur:1.8,text:"Uh-oh."}]},
+    {id:"b8",title:"Plugged in",dur:2,bg:"stick",action:"plug",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.1,fx:.6,fy:.45}],events:[{at:.6,type:"sfx",name:"plugclick"},{at:1.1,type:"sfx",name:"angel"}],caps:[{at:.2,dur:1.6,text:"Yes!"}]},
+    {id:"b9",title:"Sweet relief",dur:2,bg:"stick",action:"heaven",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.06,fx:.5,fy:.45}],events:[{at:.05,type:"sfx",name:"angel"},{at:1.2,type:"sfx",name:"sparkle"}],caps:[{at:.1,dur:1.8,text:"Finally."}]},
+    {id:"b10",title:"Still one percent",dur:2,bg:"stick",action:"still",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.1,fx:.5,fy:.42}],events:[{at:.05,type:"sfx",name:"failbuzz"},{at:1,type:"sfx",name:"boing"}],caps:[{at:.1,dur:1.8,text:"Still 1%?!"}]},
+    {id:"b11",title:"The switch",dur:2,bg:"stick",action:"off",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:1,zoom:1.08,fx:.58,fy:.42}],events:[{at:.1,type:"sfx",name:"wirefollow"},{at:1.1,type:"sfx",name:"failbuzz"}],caps:[{at:.1,dur:1.8,text:"It's OFF!"}]},
+    {id:"b12",title:"Reach!",dur:1.5,bg:"stick",action:"reach",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1,fx:.5,fy:.5},{at:.75,zoom:1.1,fx:.6,fy:.45}],events:[{at:.05,type:"sfx",name:"stretch"},{at:.95,type:"sfx",name:"failbuzz"}],caps:[{at:.1,dur:1.2,text:"Quick!"}]},
+    {id:"b13",title:"Dead phone",dur:1.5,bg:"stick",action:"dead",music:"silence",trans:"cut",cast:[],cam:[{at:0,zoom:1.04,fx:.5,fy:.45},{at:.7,zoom:1.1,fx:.5,fy:.45}],events:[{at:.02,type:"sfx",name:"phonedie"}],caps:[{at:.1,dur:1.2,text:"..."}]}
+  ]
+};
+
+
 /* ---------------------------- episode presets ----------------------------- */
 const EPISODES = {
   "wrong-transfer": { label: "Episode 1 · Wrong Transfer", data: EPISODE_1 },
   "lost-wallet": { label: "Episode 2 · The Lost Wallet", data: EPISODE_2 },
-  "rewind": { label: "Episode 3 · The 10-Second Rewind", data: EPISODE_3 }
+  "rewind": { label: "Episode 3 · The 10-Second Rewind", data: EPISODE_3 },
+  "phone-one": { label: "Episode 4 · Phone at 1%", data: EPISODE_4 }
 };
-const PRESET_ORDER = ["wrong-transfer", "lost-wallet", "rewind"];
-const BG_KINDS = ["room", "cityDay", "office", "payoffice", "road"];
-const MUSIC_STYLES = ["comedy", "party", "tense", "heartbeat", "warm", "morning", "office", "twist"];
+const PRESET_ORDER = ["wrong-transfer", "lost-wallet", "rewind", "phone-one"];
+const BG_KINDS = ["room", "cityDay", "office", "payoffice", "road", "stick"];
+const MUSIC_STYLES = ["comedy", "party", "tense", "heartbeat", "warm", "morning", "office", "twist", "silence"];
 let currentPreset = "wrong-transfer";
 const DEFAULT_EPISODE = EPISODE_1;
 
@@ -2470,14 +2494,16 @@ function drawCaption(cap, lt, t, scene) {
   ctx.save();
   ctx.globalAlpha = inT * (1 - outT);
   // readability scrim behind the caption band
-  const scrimTop = Math.max(H * 0.34, top - size * 2.4);
-  const sg = ctx.createLinearGradient(0, scrimTop, 0, H);
-  sg.addColorStop(0, "rgba(3,5,9,0)");
-  sg.addColorStop(0.5, "rgba(3,5,9,.3)");
-  sg.addColorStop(0.82, "rgba(3,5,9,.52)");
-  sg.addColorStop(1, "rgba(3,5,9,.62)");
-  ctx.fillStyle = sg;
-  ctx.fillRect(0, scrimTop, W, H - scrimTop);
+  if (!episode.meta || episode.meta.style !== "stick-comedy") {
+    const scrimTop = Math.max(H * 0.34, top - size * 2.4);
+    const sg = ctx.createLinearGradient(0, scrimTop, 0, H);
+    sg.addColorStop(0, "rgba(3,5,9,0)");
+    sg.addColorStop(0.5, "rgba(3,5,9,.3)");
+    sg.addColorStop(0.82, "rgba(3,5,9,.52)");
+    sg.addColorStop(1, "rgba(3,5,9,.62)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, scrimTop, W, H - scrimTop);
+  }
   // speaker chip
   if (cap.who) {
     const cf = `800 ${Math.round(size * 0.3)}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
@@ -3678,12 +3704,156 @@ function roadLabel(text,x,y,col){ctx.save();ctx.textAlign='center';ctx.textBasel
 function drawFlyingHubcap(age){ctx.save();ctx.translate(20+Math.min(age,1.4)*180,-140-Math.sin(Math.min(age,1.4)*2)*80);ctx.rotate(age*8);fillCircle(0,0,36,'#dce7e8','#273c4d',5);for(let i=0;i<5;i++){const a=i*TAU/5;fillCircle(Math.cos(a)*20,Math.sin(a)*20,5,'#78909a');}ctx.restore();}
 
 
+/* STICK COMEDY: data-driven action views and a reusable black-ink actor. */
+function stickLine(points, width=14, color='#171922') {
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.restore();
+}
+function stickText(text,x,y,size=38,color='#fff',rotation=0) {
+  ctx.save();ctx.translate(x,y);ctx.rotate(rotation);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`1000 ${size}px "Arial Black",system-ui,sans-serif`;ctx.lineWidth=9;ctx.lineJoin='round';ctx.strokeStyle='#171922';ctx.strokeText(text,0,0);ctx.fillStyle=color;ctx.fillText(text,0,0);ctx.restore();
+}
+function stickBurst(x,y,r,color='#fff2a3') {
+  ctx.save();ctx.translate(x,y);ctx.beginPath();for(let i=0;i<20;i++){const a=i*Math.PI/10-Math.PI/2,rr=i%2?r*.73:r;const px=Math.cos(a)*rr,py=Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.lineWidth=7;ctx.strokeStyle='#171922';ctx.stroke();ctx.restore();
+}
+function stickCircle(x,y,r,fill,stroke='#171922',line=7) {
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=line;ctx.strokeStyle=stroke;ctx.stroke();
+}
+function stickPlug(x,y,rot=0) {
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);rrect(-26,-18,52,36,7,'#343840','#171922',5);stickLine([[25,-9],[40,-9]],5);stickLine([[25,9],[40,9]],5);ctx.restore();
+}
+function stickPhone(x,y,s,dead=false,rot=0) {
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);
+  rrect(-65,-115,130,230,19,'#20242d','#111319',8);rrect(-55,-96,110,183,8,dead?'#252934':'#fffdf3');
+  rrect(-18,-108,36,5,3,'#9ba0a8');
+  if(!dead){rrect(-32,-45,64,36,5,'#fff','#151820',5);rrect(32,-34,7,15,2,'#151820');rrect(-26,-39,6,24,1,'#f23a58');stickText('1%',0,20,37,'#f23a58');}
+  ctx.restore();
+}
+function stickOutlet(x,y,mode='hidden') {
+  ctx.save();ctx.translate(x,y);rrect(-64,-100,128,200,14,'#fff9e8','#171922',7);
+  rrect(-38,-75,76,76,8,'#e3e7dc','#171922',5);fillCircle(-17,-40,5,'#171922');fillCircle(17,-40,5,'#171922');
+  if(mode!=='hidden') {rrect(-34,20,68,55,8,'#ecf0e4','#171922',4);rrect(-23,mode==='on'?25:41,46,24,4,mode==='on'?'#79d38b':'#f07b75','#171922',3);ctx.fillStyle='#171922';ctx.textAlign='center';ctx.font='900 15px system-ui';ctx.fillText(mode==='on'?'ON':'OFF',0,91);}
+  ctx.restore();
+}
+function stickCable(points) {stickLine(points,10,'#30343b');}
+function stickBed(x,y) {
+  ctx.save();ctx.translate(x,y);
+  rrect(-180,-85,350,105,15,'#84baf5','#171922',8);
+  rrect(-190,-18,370,47,10,'#f8c457','#171922',8);
+  rrect(-181,25,30,45,5,'#30303c');rrect(137,25,30,45,5,'#30303c');
+  rrect(-158,-99,85,32,12,'#fffaf0','#171922',6);
+  ctx.restore();
+}
+function drawBo(x,y,s,pose='idle',expr='wide',t=0) {
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  const swing=Math.sin(t*18);
+  // flexible stick limbs behind the hoodie
+  let leftArm=[[-48,15],[-92,55],[-115,70]], rightArm=[[48,15],[90,50],[110,65]];
+  let leftLeg=[[-25,115],[-45,175],[-70,205]],rightLeg=[[25,115],[40,175],[65,205]];
+  if(pose==='run') {leftArm=[[-45,15],[-95,-5],[-115,-30]];rightArm=[[45,15],[95,45],[115,24]];leftLeg=[[-25,110],[-70,150],[-100,125+swing*14]];rightLeg=[[25,110],[60,150],[100,170-swing*14]];}
+  if(pose==='pull') {leftArm=[[-45,15],[-100,45],[-150,35]];rightArm=[[45,15],[100,45],[150,35]];leftLeg=[[-25,110],[-65,170],[-80,205]];rightLeg=[[25,110],[55,175],[95,205]];}
+  if(pose==='reach') {leftArm=[[-45,15],[-95,45],[-115,55]];rightArm=[[45,15],[170,-20],[325,-55]];}
+  if(pose==='stretch') {const reach=110*Math.min(1,Math.max(0,t/1.3));leftArm=[[-45,15],[-100,45],[-180,35]];rightArm=[[45,15],[120+reach*.5,10],[155+reach,0]];leftLeg=[[-25,110],[-65,170],[-110,205]];rightLeg=[[25,110],[80,165],[135,205]];}
+  if(pose==='up') {leftArm=[[-45,15],[-100,-20],[-125,-80]];rightArm=[[45,15],[100,-20],[125,-80]];}
+  [leftLeg,rightLeg,leftArm,rightArm].forEach(p=>stickLine(p,16));
+  for(const p of [leftArm,rightArm]) stickCircle(p[2][0],p[2][1],12,'#fff9ed','#171922',5);
+  // green hoodie and hood
+  rrect(-57,-8,114,135,30,'#48cb7a','#171922',8);
+  ctx.beginPath();ctx.moveTo(-39,3);ctx.quadraticCurveTo(0,40,39,3);ctx.strokeStyle='#171922';ctx.lineWidth=6;ctx.stroke();
+  stickLine([[-7,27],[-8,57]],4);stickLine([[8,27],[9,57]],4);
+  rrect(-25,80,50,24,10,'#3db46d','#171922',4);
+  // big round head and one pointed hair spike
+  stickCircle(0,-100,98,'#fff9ed','#171922',9);
+  ctx.beginPath();ctx.moveTo(-17,-193);ctx.lineTo(2,-232);ctx.lineTo(19,-192);ctx.closePath();ctx.fillStyle='#171922';ctx.fill();
+  const eyeH=expr==='relief'?11:30;
+  for(const ex of [-37,37]) {ctx.beginPath();ctx.ellipse(ex,-112,30,eyeH,0,0,TAU);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=6;ctx.strokeStyle='#171922';ctx.stroke();if(expr!=='relief')fillCircle(ex+(expr==='side'?8:2),-109,11,'#171922');}
+  ctx.strokeStyle='#171922';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();
+  if(expr==='relief'){ctx.arc(0,-69,27,.12,Math.PI-.12);}else if(expr==='stare'){ctx.moveTo(-18,-65);ctx.lineTo(18,-65);}else if(expr==='strain'){ctx.moveTo(-23,-67);ctx.lineTo(23,-67);}else{ctx.ellipse(0,-65,expr==='panic'?23:17,expr==='panic'?27:20,0,0,TAU);}ctx.stroke();
+  if(expr==='panic'||expr==='wide'){ctx.fillStyle='#342026';ctx.fill();}
+  if(expr==='strain'){stickLine([[-67,-153],[-22,-163]],7);stickLine([[23,-163],[67,-153]],7);}
+  ctx.restore();
+}
+function stickBackground(color) {
+  ctx.fillStyle=color;ctx.fillRect(0,0,W,H);
+  // Deliberately flat, high-contrast colour fields.
+  ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(0,H*.54,W,H*.46);
+}
+function drawStickScene(sc,lt,t) {
+  const a=sc.action||'alarm';
+  const colors={alarm:'#ffd85a',run:'#88def1',slip:'#ffbb86',short:'#b8a4f2',stretch:'#b6e995',bed:'#92cffa',crack:'#ffa798',plug:'#b2e8a1',heaven:'#b9eaff',still:'#ffd16e',off:'#faafbd',reach:'#b7aff4',dead:'#ffdb73'};
+  stickBackground(colors[a]||'#ffd85a');
+  ctx.save();ctx.translate(W/2,H*(H>W?.39:.43));const scale=Math.min(W/1000,H/950);ctx.scale(scale,scale);
+  // floor line and playful graphic background accents
+  stickLine([[-620,250],[620,250]],8,'rgba(23,25,34,.45)');
+  if(['run','slip','bed','crack'].includes(a)) {
+    rrect(-530,-350,1060,600,8,'rgba(255,255,255,.18)');stickLine([[-540,250],[540,250]],8);
+  }
+  if(a==='alarm') {
+    stickBurst(-170,-45,210,'#fff3a4');drawBo(-180,135,1.25,'up','panic',t);
+    stickPhone(240,-35,1.6,false,-.08);stickText('!',335,-200,88,'#f94a59',.15);
+    for(let i=0;i<3;i++)stickLine([[345+i*16,-90],[365+i*16,-105]],7);
+  }
+  if(a==='run'||a==='slip') {
+    stickBed(305,175);
+    const x=a==='run'?-360+Math.min(lt/2,1)*420:-40+Math.min(lt/2,1)*280;
+    if(a==='slip'){
+      ctx.save();ctx.globalAlpha=.26;drawBo(x-105,30,1.05,'run','panic',t);ctx.restore();
+      ctx.save();ctx.translate(x,35);ctx.rotate(-.6-Math.min(lt,1)*.25);ctx.scale(1.25,.8);drawBo(0,0,1,'run','panic',t);ctx.restore();
+      stickText('SLIP!',-280,-185,48,'#fff');
+      for(let i=0;i<4;i++)stickLine([[x-170-i*24,85+i*17],[x-80-i*24,85+i*17]],8);
+    }else{
+      ctx.save();ctx.globalAlpha=.2;drawBo(x-85,40,1,'run','panic',t);ctx.restore();drawBo(x,40,1,'run','panic',t);
+      for(let i=0;i<4;i++)stickLine([[x-200-i*15,85+i*19],[x-120-i*15,85+i*19]],8);
+    }
+    stickPhone(x+125,-120,.45,false,.3);
+  }
+  if(a==='short'||a==='stretch') {
+    stickOutlet(390,-70,'hidden');stickPhone(-360,-80,.8,false,-.1);
+    stickCable([[-300,35],[-245,105],[-150,135],[-80,105]]);
+    drawBo(-45,32,1,a==='stretch'?'stretch':'reach',a==='stretch'?'strain':'panic',a==='stretch'?lt:t);
+    stickPlug(-80,105);
+    stickLine([[260,-72],[280,-72]],8);stickText(a==='short'?'TOO SHORT!':'STRETCH!',-10,-300,46,'#fff');
+    if(a==='stretch'){for(let i=0;i<3;i++)stickLine([[-250,-10+i*25],[-165,-10+i*25]],7);}
+  }
+  if(a==='bed'||a==='crack') {
+    const bedX=a==='bed'?190-Math.min(lt,2)*50:90-Math.min(lt,1)*20;
+    stickBed(bedX,170);stickOutlet(420,-100,'hidden');
+    ctx.save();ctx.translate(-220,45);ctx.rotate(.17);ctx.scale(1.08,.94);drawBo(0,0,1,'pull','strain',t);ctx.restore();
+    stickText(a==='bed'?'PUSH!':'CRACK!',100,-260,48,'#fff',-.08);
+    if(a==='crack') {stickLine([[375,-300],[355,-245],[390,-210],[345,-165],[380,-120],[355,-75]],7);stickLine([[390,-210],[435,-225],[465,-205]],6);stickBurst(370,-180,50,'#ffe37a');}
+  }
+  if(a==='plug'||a==='heaven'||(a==='still'&&lt<=1)) {
+    stickOutlet(365,-60,'hidden');stickPhone(-285,-70,.9,false,-.06);
+    stickCable([[-285,35],[-165,140],[30,170],[195,140],[335,-100]]);stickPlug(345,-100);
+    drawBo(-10,65,1,a==='heaven'?'up':'idle',a==='heaven'?'relief':a==='still'?'panic':'wide',t);
+    if(a==='plug'){stickText('CLICK!',295,-245,45,'#fff');}
+    if(a==='heaven'){
+      ctx.strokeStyle='#ffdd62';ctx.lineWidth=12;ctx.beginPath();ctx.ellipse(-10,-213,75,22,0,0,TAU);ctx.stroke();
+      for(const [x,y] of [[-220,-235],[170,-225],[125,-120],[-170,-135]]){stickBurst(x,y,22,'#fff7c2');}
+      stickText('AAAH!',-20,-325,48,'#fff');
+    }
+    if(a==='still'){stickBurst(-285,-210,72,'#ff9a92');stickText('1%?',-285,-210,36,'#fff');}
+  }
+  if(a==='still'&&lt>1) {stickBurst(-170,-60,230,'#fff1a6');drawBo(-170,115,1.55,'up','panic',t);stickPhone(250,-45,1.35,false,-.05);stickText('1%?',260,-235,48,'#fff');}
+  if(a==='off'||a==='reach') {
+    stickPhone(-275,-95,.72,false,-.05);
+    stickCable([[-275,-10],[-200,130],[-30,165],[175,130],[310,-105]]);
+    stickOutlet(335,-65,'off');stickPlug(315,-105);
+    drawBo(-45,50,1,a==='reach'?'reach':'idle',a==='reach'?'strain':'side',t);
+    stickText('OFF!',335,-250,55,'#fff',.08);
+    if(a==='reach'){for(let i=0;i<3;i++)stickLine([[140,-105+i*20],[205,-105+i*20]],7);}
+  }
+  if(a==='dead') {stickPhone(245,-60,1.45,true,-.05);drawBo(-160,100,1.25,'idle','stare',t);}
+  ctx.restore();
+}
+
+
 function drawSceneWorld(sc, t, lt) {
   const cam = computeCam(sc, lt);
+  if (sc.bg === "stick") { ctx.fillStyle = ({alarm:'#ffd85a',run:'#88def1',slip:'#ffbb86',short:'#b8a4f2',stretch:'#b6e995',bed:'#92cffa',crack:'#ffa798',plug:'#b2e8a1',heaven:'#b9eaff',still:'#ffd16e',off:'#faafbd',reach:'#b7aff4',dead:'#ffdb73'})[sc.action] || '#ffd85a'; ctx.fillRect(0,0,W,H); }
   ctx.save();
   applyCam(cam);
   // background
-  if (sc.bg === "road") drawRewindRoad(sc, lt, t);
+  if (sc.bg === "stick") drawStickScene(sc, lt, t);
+  else if (sc.bg === "road") drawRewindRoad(sc, lt, t);
   else if (sc.bg === "cityDay") drawCity(0, 0, W, H, { night: false, t, kind: "cityfull", street: true, cityBase: 0.86, parallax: 5 });
   else if (sc.bg === "office") drawOffice(t);
   else if (sc.bg === "payoffice") drawPayOffice(t);
@@ -3764,7 +3934,7 @@ function drawFrame(t) {
   drawSceneBackFX(sc, drawT, lt);
   drawSceneProps(sc, drawT, lt, cam);
   drawSceneFX(sc, drawT, lt);
-  drawFilm(drawT);
+  if (episode.meta.style !== "stick-comedy") drawFilm(drawT);
   // captions for this scene (hidden once the end card takes over)
   const endActive = episode.endCard && t >= episode.endCard.at;
   if (!endActive) for (const cap of sc.caps) drawCaption(cap, lt, drawT, sc);
@@ -3775,6 +3945,7 @@ function drawFrame(t) {
     drawSceneWorld(scenes[0], 0, 0);
     drawFilm(0);
   }
+  if (episode.meta.loopStyle === "stick" && t >= total - 0.12 && scenes[0] && scenes[0].bg === "stick") drawSceneWorld(scenes[0], 0, 0);
   if (state.showGuides) drawGuides();
   // UI time badge
   updateTimeBadge(t);
@@ -4167,6 +4338,19 @@ function buildAudioEvents() {
 }
 
 const SFX = {
+  alarm: () => T => { for(let i=0;i<3;i++) toneAt(T+i*.14,{f:1250,f2:880,type:"square",dur:.1,gain:.085,attack:.005,bus:"sfx"}); },
+  runsteps: () => T => { for(let i=0;i<6;i++) toneAt(T+i*.15,{f:180,f2:75,type:"triangle",dur:.07,gain:.11,attack:.004,bus:"sfx"}); },
+  slip: () => T => { toneAt(T,{f:780,f2:220,type:"sine",dur:.55,gain:.14,attack:.01,bus:"sfx"}); noiseAt(T,{dur:.4,gain:.05,filter:{type:"highpass",f:1200},bus:"sfx"}); },
+  boing: () => T => { toneAt(T,{f:180,f2:780,type:"triangle",dur:.38,gain:.13,attack:.004,bus:"sfx"}); },
+  stretch: () => T => { toneAt(T,{f:210,f2:420,type:"sawtooth",dur:.55,gain:.07,attack:.03,filter:{type:"lowpass",f:900},bus:"sfx"}); },
+  strain: () => T => { toneAt(T,{f:105,f2:70,type:"sawtooth",dur:.65,gain:.09,attack:.03,filter:{type:"lowpass",f:400},bus:"sfx"}); },
+  rumble: () => T => { noiseAt(T,{dur:.65,gain:.13,attack:.04,filter:{type:"lowpass",f:250},bus:"sfx"}); },
+  wallcrack: () => T => { for(let i=0;i<3;i++)noiseAt(T+i*.07,{dur:.09,gain:.15,attack:.002,filter:{type:"highpass",f:1600},bus:"sfx"}); },
+  plugclick: () => T => { noiseAt(T,{dur:.065,gain:.16,attack:.003,filter:{type:"highpass",f:2000},bus:"sfx"});toneAt(T,{f:700,f2:480,type:"sine",dur:.08,gain:.08,attack:.002,bus:"sfx"}); },
+  angel: () => T => { [72,76,79,84].forEach((m,i)=>bell(T+i*.12,m,.06,1.5,(i-1.5)*.18));pad(T,[72,76,79],1.5,.045); },
+  failbuzz: () => T => { toneAt(T,{f:190,f2:120,type:"sawtooth",dur:.32,gain:.08,attack:.006,filter:{type:"lowpass",f:700},bus:"sfx"}); },
+  wirefollow: () => T => { for(let i=0;i<4;i++)toneAt(T+i*.12,{f:400+i*110,type:"sine",dur:.1,gain:.05,attack:.005,bus:"sfx"}); },
+  phonedie: () => T => { toneAt(T,{f:520,f2:100,type:"sine",dur:.33,gain:.1,attack:.004,bus:"sfx"}); },
   engine: () => T => { toneAt(T,{f:85,f2:135,type:"sawtooth",dur:1.65,gain:.065,attack:.1,filter:{type:"lowpass",f:430},bus:"sfx"}); noiseAt(T,{dur:1.65,gain:.025,filter:{type:"lowpass",f:500},bus:"sfx"}); },
   screech: () => T => { toneAt(T,{f:1100,f2:750,type:"sawtooth",dur:.9,gain:.075,attack:.05,filter:{type:"bandpass",f:1450,q:1.4},bus:"sfx"}); noiseAt(T,{dur:.75,gain:.085,filter:{type:"highpass",f:2100},bus:"sfx"}); },
   impact: () => T => { toneAt(T,{f:110,f2:35,type:"sine",dur:.55,gain:.34,attack:.003,bus:"sfx"}); noiseAt(T,{dur:.55,gain:.23,filter:{type:"lowpass",f:1500},bus:"sfx"}); },
@@ -4859,7 +5043,8 @@ function testPresets() {
     catch (e) { problems.push(label + ": " + e.message); continue; }
     if (ep.total < 5) problems.push(`${label}: only ${ep.total.toFixed(1)}s long`);
     const cad = collectChangePoints(ep.scenes, ep.total, ep.endCard);
-    if (cad.maxGap > 3.25) problems.push(`${label}: ${cad.maxGap.toFixed(2)}s with no visual change`);
+    const maxGap = ep.meta.style === "stick-comedy" ? 2.01 : 3.25;
+    if (cad.maxGap > maxGap) problems.push(`${label}: ${cad.maxGap.toFixed(2)}s with no visual change`);
     for (const size of [[1080, 1920], [1920, 1080]]) {
       const spec = capSpec(size[0], size[1]);
       for (const sc of ep.scenes) {
@@ -4920,9 +5105,10 @@ function testTimeline() {
 }
 function testCadence() {
   const cad = collectChangePoints();
+  const limit = episode.meta.style === "stick-comedy" ? 2.01 : 3.25;
   return {
-    ok: cad.maxGap <= 3.25,
-    detail: cad.maxGap <= 3.25
+    ok: cad.maxGap <= limit,
+    detail: cad.maxGap <= limit
       ? `Largest visual gap ${cad.maxGap.toFixed(2)}s · ${cad.arr.length} beats`
       : `Gap of ${cad.maxGap.toFixed(2)}s after ${cad.gapAt.toFixed(2)}s`
   };
@@ -5390,7 +5576,7 @@ async function loadEpisodeNarration() {
   const gen = ++narrationGeneration;
   if (!episode.meta || episode.meta.narration !== "rewind") {
     setNarrationLoading(false);
-    if (builtinNarration) { builtinNarration = false; voState.buffer = null; voState.name = ""; voState.duration = 0; talkEnvelope = null; voState.envelope = null; updateVoUI(); }
+    if (builtinNarration || (episode.meta && episode.meta.noNarration)) { builtinNarration = false; voState.buffer = null; voState.name = ""; voState.duration = 0; talkEnvelope = null; voState.envelope = null; updateVoUI(); }
     return;
   }
   builtinNarration = true;
@@ -5563,7 +5749,7 @@ function boot() {
     setVoiceoverBuffer, loadVoiceoverFile, computeVoiceEnvelope, probeBlobVideo, videoActivity, prepareEncoder, probeRecording, warmUpRecorder,
     setTalkEnvelope: (env, rate) => { talkEnvelope = env; talkEnvelopeRate = rate || 60; },
     pickMime, mimeExt, fmtBytes, DEFAULT_EPISODE, collectChangePoints,
-    EPISODES, PRESET_ORDER, EPISODE_1, EPISODE_2, EPISODE_3, loadPreset, testPresets, PROP_KINDS,
+    EPISODES, PRESET_ORDER, EPISODE_1, EPISODE_2, EPISODE_3, EPISODE_4, loadPreset, testPresets, PROP_KINDS,
     get preset() { return currentPreset; }
   };
   console.log("[Short Studio] ready —", scenes.length, "scenes,", total.toFixed(2) + "s", m ? mimeLabel(m) : "no recorder");
