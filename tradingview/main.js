@@ -18,8 +18,8 @@ function createWindow() {
     },
   });
 
-  // Load full TradingView Charting Library via charts.deriv.com (supports favorite drawing tools + persistent drawings)
-  win.loadURL(DERIV_CHARTS_URL);
+  // Load local OpenChart app (persistent drawings + favorite tools bar)
+  win.loadFile(path.join(__dirname, 'index.html'));
 
   const menu = Menu.buildFromTemplate([
     {
