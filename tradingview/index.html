@@ -3,241 +3,192 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenChart — Local TradingView</title>
+  <title>OpenChart — Free TradingView</title>
   <style>
-    :root {
-      --bg: #131722; --panel: #1e222d; --border: #2a2e39;
-      --text: #d1d4dc; --muted: #787b86; --accent: #2962ff;
-      --bull: #26a69a; --bear: #ef5350; --hover: #2a2e39;
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: var(--bg); color: var(--text);
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #131722;
+      color: #d1d4dc;
       font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif;
-      font-size: 13px; user-select: none;
+      font-size: 13px;
     }
-    #app { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
-
-    /* TOP BAR */
-    #topbar {
-      height: 40px; background: var(--panel); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 10px; gap: 6px; flex-shrink: 0; z-index: 20;
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
     }
-    .top-left, .top-right { display: flex; align-items: center; gap: 6px; }
-    .sep { width: 1px; height: 20px; background: var(--border); }
-    .pill {
-      background: transparent; color: var(--text); border: none; border-radius: 4px;
-      padding: 4px 8px; cursor: pointer; font-size: 13px; font-weight: 600;
-      display: flex; align-items: center; gap: 6px;
+    #tf-bar {
+      height: 34px;
+      background: #1e222d;
+      border-bottom: 1px solid #2a2e39;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 4px;
+      flex-shrink: 0;
     }
-    .pill:hover { background: var(--hover); color: #fff; }
-    .sym-pill { color: #fff; font-size: 14px; }
-    .badge {
-      font-size: 10px; background: rgba(41,98,255,0.2); color: #6b9bff;
-      padding: 1px 5px; border-radius: 3px; font-weight: 700;
+    .tf-label {
+      color: #787b86;
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 6px;
+      text-transform: uppercase;
     }
     .tf-btn {
-      background: transparent; border: none; color: var(--text);
-      padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;
+      background: transparent;
+      border: none;
+      color: #d1d4dc;
+      padding: 4px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
     }
-    .tf-btn:hover { background: var(--hover); color: #fff; }
-    .tf-btn.active { color: #6b9bff; background: rgba(41,98,255,0.2); }
-    .status-pill {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px;
-      background: rgba(38,166,154,0.16); color: var(--bull);
+    .tf-btn:hover { background: #2a2e39; color: #fff; }
+    .tf-btn.active { background: rgba(41, 98, 255, 0.25); color: #6b9bff; }
+    .tf-spacer { flex: 1; }
+    #toggle-wl {
+      background: transparent;
+      color: #d1d4dc;
+      border: 1px solid #2a2e39;
+      border-radius: 4px;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
     }
-    .status-pill.sim { background: rgba(245,158,11,0.16); color: #f59e0b; }
-
-    /* WORKSPACE */
-    #workspace { flex: 1; display: flex; min-height: 0; position: relative; }
-
-    /* LEFT TOOLBAR */
-    #left-toolbar {
-      width: 50px; background: var(--panel); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; align-items: center;
-      padding: 6px 0; gap: 2px; flex-shrink: 0; overflow-y: auto;
+    #toggle-wl:hover { background: #2a2e39; color: #fff; }
+    #main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
     }
-    .tool-wrap {
-      position: relative; width: 40px; height: 34px;
-      display: flex; align-items: center; justify-content: center;
+    #tv-container {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
     }
-    .draw-btn {
-      width: 34px; height: 34px; border: none; border-radius: 5px;
-      background: transparent; color: var(--text);
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .draw-btn svg { width: 18px; height: 18px; }
-    .draw-btn:hover { background: var(--hover); color: #fff; }
-    .draw-btn.active { background: rgba(41,98,255,0.25); color: #6b9bff; }
-    .draw-btn.danger:hover { color: var(--bear); }
-    .star-btn {
-      position: absolute; top: 1px; right: 0px;
-      width: 14px; height: 14px; border: none; background: transparent;
-      color: #5d606b; font-size: 10px; cursor: pointer; opacity: 0;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .tool-wrap:hover .star-btn, .star-btn.fav { opacity: 1; }
-    .star-btn.fav { color: #f59e0b; }
-    .spacer { flex: 1; min-height: 8px; }
-
-    /* CHART AREA */
-    #chart-area { flex: 1; position: relative; min-width: 0; background: var(--bg); overflow: hidden; }
-    #chart-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
-
-    /* FAVORITES FLOATING BAR */
-    #fav-bar {
-      position: absolute; top: 44px; left: 12px;
-      background: rgba(30, 34, 45, 0.94); border: 1px solid var(--border);
-      border-radius: 6px; padding: 3px 5px; display: flex; align-items: center; gap: 3px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.45); z-index: 12;
-    }
-    #fav-bar.hidden { display: none; }
-    .fav-grip { color: var(--muted); font-size: 11px; padding: 0 4px; cursor: default; }
-
-    /* OHLC LEGEND */
-    #ohlc-legend {
-      position: absolute; top: 8px; left: 12px; pointer-events: none;
-      display: flex; align-items: center; gap: 6px; font-size: 12px; z-index: 5;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-    }
-    .leg-sym { font-weight: 700; color: #fff; font-size: 14px; }
-    .leg-lbl { color: var(--muted); font-size: 11px; }
-    .leg-val { font-variant-numeric: tabular-nums; font-weight: 600; }
-    .up { color: var(--bull); } .down { color: var(--bear); }
-
-    /* FLOATING STYLE BAR */
-    #style-bar {
-      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-      background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
-      padding: 5px 8px; display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.5); z-index: 15;
-    }
-    #style-bar.hidden { display: none; }
-    #style-bar select {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 4px; padding: 3px 5px; font-size: 12px;
-    }
-    .style-del { background: none; border: none; color: var(--bear); cursor: pointer; font-size: 15px; }
-
-    /* RIGHT WATCHLIST */
     #watchlist {
-      width: 220px; background: var(--panel); border-left: 1px solid var(--border);
-      display: flex; flex-direction: column; flex-shrink: 0;
+      width: 210px;
+      background: #1e222d;
+      border-left: 1px solid #2a2e39;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
     }
     #watchlist.hidden { display: none; }
-    .wl-hdr {
-      padding: 9px 12px; border-bottom: 1px solid var(--border);
-      font-weight: 700; color: #fff; display: flex; justify-content: space-between;
+    .wl-top {
+      padding: 9px 12px;
+      border-bottom: 1px solid #2a2e39;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: #fff;
     }
-    .wl-tabs { display: flex; gap: 4px; padding: 5px 6px; border-bottom: 1px solid var(--border); }
+    .wl-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 6px;
+      border-bottom: 1px solid #2a2e39;
+    }
     .wl-tab {
-      flex: 1; background: transparent; border: none; color: var(--muted);
-      padding: 4px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600;
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #787b86;
+      padding: 4px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
     }
-    .wl-tab.active { color: #fff; background: rgba(41,98,255,0.22); }
-    #wl-list { flex: 1; overflow-y: auto; }
-    .wl-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 12px; border-bottom: 1px solid rgba(42,46,57,0.4); cursor: pointer;
+    .wl-tab:hover { color: #d1d4dc; background: #2a2e39; }
+    .wl-tab.active { color: #fff; background: rgba(41, 98, 255, 0.25); }
+    #wl-list {
+      flex: 1;
+      overflow-y: auto;
     }
-    .wl-row:hover { background: var(--hover); }
-    .wl-row.active { background: rgba(41,98,255,0.16); border-left: 3px solid var(--accent); padding-left: 9px; }
+    .wl-item {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(42, 46, 57, 0.5);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .wl-item:hover { background: #2a2e39; }
+    .wl-item.active {
+      background: rgba(41, 98, 255, 0.18);
+      border-left: 3px solid #2962ff;
+      padding-left: 9px;
+    }
     .wl-sym { font-weight: 700; color: #fff; }
-    .wl-ex { font-size: 10px; color: var(--muted); }
-    .wl-price { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 12px; }
-
-    /* MODALS */
-    .modal {
-      position: fixed; inset: 0; z-index: 100;
-      display: flex; align-items: flex-start; justify-content: center; padding-top: 70px;
+    .wl-ex { font-size: 10px; color: #787b86; }
+    #notes-box {
+      border-top: 1px solid #2a2e39;
+      padding: 8px 10px;
+      background: #171b26;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-    .modal.hidden { display: none; }
-    .modal-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.65); }
-    .modal-box {
-      position: relative; width: 460px; max-width: 92vw;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 16px; box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+    .notes-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #d1d4dc;
     }
-    .modal-box h3 { color: #fff; margin-bottom: 8px; font-size: 15px; }
-    .modal-box p { color: var(--muted); font-size: 12px; margin-bottom: 12px; line-height: 1.5; }
-    .modal-box input {
-      width: 100%; background: var(--bg); color: #fff; border: 1px solid var(--border);
-      border-radius: 4px; padding: 8px 10px; font-size: 13px; margin-bottom: 12px; outline: none;
+    .notes-saved { font-size: 10px; color: #26a69a; font-weight: 600; }
+    #pair-notes {
+      width: 100%;
+      height: 110px;
+      background: #131722;
+      color: #d1d4dc;
+      border: 1px solid #2a2e39;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
     }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-    .btn-primary {
-      background: var(--accent); color: #fff; border: none; border-radius: 4px;
-      padding: 6px 14px; font-weight: 600; cursor: pointer;
-    }
-    .btn-ghost {
-      background: transparent; color: var(--text); border: 1px solid var(--border);
-      border-radius: 4px; padding: 6px 12px; cursor: pointer;
-    }
+    #pair-notes:focus { border-color: #2962ff; }
   </style>
 </head>
 <body>
   <div id="app">
-    <header id="topbar">
-      <div class="top-left">
-        <button id="sym-btn" class="pill sym-pill">
-          <span id="cur-sym">BTCUSDT</span>
-          <span id="cur-ex" class="badge">BINANCE</span>
-        </button>
-        <div class="sep"></div>
-        <div id="tf-bar">
-          <button class="tf-btn" data-tf="1m">1m</button>
-          <button class="tf-btn" data-tf="3m">3m</button>
-          <button class="tf-btn" data-tf="5m">5m</button>
-          <button class="tf-btn active" data-tf="15m">15m</button>
-          <button class="tf-btn" data-tf="30m">30m</button>
-          <button class="tf-btn" data-tf="1h">1H</button>
-          <button class="tf-btn" data-tf="2h">2H</button>
-          <button class="tf-btn" data-tf="4h">4H</button>
-          <button class="tf-btn" data-tf="1d">1D</button>
-          <button class="tf-btn" data-tf="1w">1W</button>
-        </div>
-      </div>
-      <div class="top-right">
-        <span id="feed-status" class="status-pill">● LIVE</span>
-        <button id="btn-fit" class="pill" title="Reset View">Auto</button>
-        <button id="btn-settings" class="pill" title="Live Forex/Stocks API Key">⚙ API</button>
-        <button id="btn-wl" class="pill">☰</button>
-      </div>
-    </header>
+    <div id="tf-bar">
+      <span class="tf-label">TF</span>
+      <button class="tf-btn" data-iv="1">1m</button>
+      <button class="tf-btn" data-iv="3">3m</button>
+      <button class="tf-btn" data-iv="5">5m</button>
+      <button class="tf-btn active" data-iv="15">15m</button>
+      <button class="tf-btn" data-iv="30">30m</button>
+      <button class="tf-btn" data-iv="45">45m</button>
+      <button class="tf-btn" data-iv="60">1H</button>
+      <button class="tf-btn" data-iv="120">2H</button>
+      <button class="tf-btn" data-iv="180">3H</button>
+      <button class="tf-btn" data-iv="240">4H</button>
+      <button class="tf-btn" data-iv="D">1D</button>
+      <button class="tf-btn" data-iv="W">1W</button>
+      <button class="tf-btn" data-iv="M">1M</button>
+      <div class="tf-spacer"></div>
+      <button id="toggle-wl">☰ Pairs</button>
+    </div>
 
-    <div id="workspace">
-      <aside id="left-toolbar"></aside>
-
-      <main id="chart-area">
-        <canvas id="chart-canvas"></canvas>
-
-        <div id="ohlc-legend">
-          <span id="leg-sym" class="leg-sym">BTCUSDT</span>
-          <span class="leg-lbl">O</span><span id="leg-o" class="leg-val">--</span>
-          <span class="leg-lbl">H</span><span id="leg-h" class="leg-val">--</span>
-          <span class="leg-lbl">L</span><span id="leg-l" class="leg-val">--</span>
-          <span class="leg-lbl">C</span><span id="leg-c" class="leg-val">--</span>
-        </div>
-
-        <div id="fav-bar" class="hidden"></div>
-
-        <div id="style-bar" class="hidden">
-          <input type="color" id="draw-color" value="#2962ff" />
-          <select id="draw-width">
-            <option value="1">1px</option><option value="2" selected>2px</option>
-            <option value="3">3px</option><option value="4">4px</option>
-          </select>
-          <select id="draw-dash">
-            <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option>
-          </select>
-          <button id="draw-del" class="style-del" title="Delete (Del)">🗑</button>
-        </div>
-      </main>
-
+    <div id="main">
+      <div id="tv-container"></div>
       <aside id="watchlist">
-        <div class="wl-hdr"><span>Pairs</span></div>
+        <div class="wl-top">
+          <span>Pairs</span>
+        </div>
         <div class="wl-tabs">
           <button class="wl-tab active" data-cat="all">All</button>
           <button class="wl-tab" data-cat="forex">FX</button>
@@ -245,701 +196,141 @@
           <button class="wl-tab" data-cat="stocks">Stocks</button>
         </div>
         <div id="wl-list"></div>
+        <div id="notes-box">
+          <div class="notes-hdr">
+            <span id="notes-title">USDJPY Notes & Levels</span>
+            <span id="notes-saved" class="notes-saved">Saved</span>
+          </div>
+          <textarea id="pair-notes" placeholder="Save key levels, zones, bias... (auto-saved per pair)"></textarea>
+        </div>
       </aside>
     </div>
   </div>
 
-  <!-- API Key Modal (Optional free Twelve Data key for live Forex/Stocks) -->
-  <div id="api-modal" class="modal hidden">
-    <div class="modal-bg" id="api-bg"></div>
-    <div class="modal-box">
-      <h3>Live Forex & Stocks Data (Optional)</h3>
-      <p>Crypto & major FX/Gold work live automatically. For 100% live <b>USDJPY, NAS100, NVDA, AAPL, TSLA</b>, paste a free API key from <b>twelvedata.com</b> (saved locally).</p>
-      <input id="td-key-input" type="text" placeholder="Paste Twelve Data API key (optional)..." />
-      <div class="modal-actions">
-        <button id="api-cancel" class="btn-ghost">Cancel</button>
-        <button id="api-save" class="btn-primary">Save & Reload</button>
-      </div>
-    </div>
-  </div>
-
+  <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
-  (() => {
-    'use strict';
-
     const PAIRS = [
-      { symbol: 'BTCUSDT', name: 'Bitcoin / USDT', cat: 'crypto', ex: 'BINANCE', dec: 2, base: 96500 },
-      { symbol: 'ETHUSDT', name: 'Ethereum / USDT', cat: 'crypto', ex: 'BINANCE', dec: 2, base: 3450 },
-      { symbol: 'SOLUSDT', name: 'Solana / USDT', cat: 'crypto', ex: 'BINANCE', dec: 2, base: 218 },
-      { symbol: 'XRPUSDT', name: 'XRP / USDT', cat: 'crypto', ex: 'BINANCE', dec: 4, base: 2.35 },
-      { symbol: 'BNBUSDT', name: 'BNB / USDT', cat: 'crypto', ex: 'BINANCE', dec: 2, base: 685 },
-      { symbol: 'USDJPY', td: 'USD/JPY', kraken: 'USDJPY', name: 'USD / JPY', cat: 'forex', ex: 'FX', dec: 3, base: 154.5 },
-      { symbol: 'EURUSD', td: 'EUR/USD', liveSym: 'EURUSDT', kraken: 'EURUSD', name: 'EUR / USD', cat: 'forex', ex: 'FX', dec: 5, base: 1.058 },
-      { symbol: 'GBPUSD', td: 'GBP/USD', liveSym: 'GBPUSDT', kraken: 'GBPUSD', name: 'GBP / USD', cat: 'forex', ex: 'FX', dec: 5, base: 1.271 },
-      { symbol: 'XAUUSD', td: 'XAU/USD', liveSym: 'PAXGUSDT', name: 'Gold / USD', cat: 'forex', ex: 'GOLD', dec: 2, base: 2650 },
-      { symbol: 'AUDUSD', td: 'AUD/USD', liveSym: 'AUDUSDT', kraken: 'AUDUSD', name: 'AUD / USD', cat: 'forex', ex: 'FX', dec: 5, base: 0.648 },
-      { symbol: 'NVDA', td: 'NVDA', name: 'NVIDIA', cat: 'stocks', ex: 'NASDAQ', dec: 2, base: 142 },
-      { symbol: 'AAPL', td: 'AAPL', name: 'Apple', cat: 'stocks', ex: 'NASDAQ', dec: 2, base: 243 },
-      { symbol: 'TSLA', td: 'TSLA', name: 'Tesla', cat: 'stocks', ex: 'NASDAQ', dec: 2, base: 358 },
+      // Forex & Metals
+      { label: 'USDJPY', tv: 'FX:USDJPY', ex: 'FX', cat: 'forex' },
+      { label: 'EURUSD', tv: 'FX:EURUSD', ex: 'FX', cat: 'forex' },
+      { label: 'GBPUSD', tv: 'FX:GBPUSD', ex: 'FX', cat: 'forex' },
+      { label: 'XAUUSD', tv: 'OANDA:XAUUSD', ex: 'GOLD', cat: 'forex' },
+      { label: 'AUDUSD', tv: 'FX:AUDUSD', ex: 'FX', cat: 'forex' },
+      { label: 'GBPJPY', tv: 'FX:GBPJPY', ex: 'FX', cat: 'forex' },
+      { label: 'USDCAD', tv: 'FX:USDCAD', ex: 'FX', cat: 'forex' },
+      // Crypto
+      { label: 'BTCUSDT', tv: 'BINANCE:BTCUSDT', ex: 'BINANCE', cat: 'crypto' },
+      { label: 'ETHUSDT', tv: 'BINANCE:ETHUSDT', ex: 'BINANCE', cat: 'crypto' },
+      { label: 'SOLUSDT', tv: 'BINANCE:SOLUSDT', ex: 'BINANCE', cat: 'crypto' },
+      { label: 'XRPUSDT', tv: 'BINANCE:XRPUSDT', ex: 'BINANCE', cat: 'crypto' },
+      { label: 'BNBUSDT', tv: 'BINANCE:BNBUSDT', ex: 'BINANCE', cat: 'crypto' },
+      // Stocks & Indices
+      { label: 'NAS100', tv: 'CAPITALCOM:US100', ex: 'INDEX', cat: 'stocks' },
+      { label: 'US30', tv: 'CAPITALCOM:US30', ex: 'INDEX', cat: 'stocks' },
+      { label: 'SPX500', tv: 'CAPITALCOM:US500', ex: 'INDEX', cat: 'stocks' },
+      { label: 'NVDA', tv: 'NASDAQ:NVDA', ex: 'NASDAQ', cat: 'stocks' },
+      { label: 'AAPL', tv: 'NASDAQ:AAPL', ex: 'NASDAQ', cat: 'stocks' },
+      { label: 'TSLA', tv: 'NASDAQ:TSLA', ex: 'NASDAQ', cat: 'stocks' },
     ];
 
-    const TOOLS = [
-      { id: 'cursor', title: 'Crosshair / Select (Esc)', svg: '<path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="1.8" fill="none"/>' },
-      { id: 'trendline', title: 'Trend Line (Alt+T)', svg: '<line x1="4" y1="20" x2="20" y2="4" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="20" r="2" fill="currentColor"/><circle cx="20" cy="4" r="2" fill="currentColor"/>' },
-      { id: 'ray', title: 'Ray', svg: '<line x1="5" y1="19" x2="21" y2="3" stroke="currentColor" stroke-width="2"/><circle cx="5" cy="19" r="2" fill="currentColor"/>' },
-      { id: 'hline', title: 'Horizontal Line (Alt+H)', svg: '<line x1="2" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/>' },
-      { id: 'vline', title: 'Vertical Line (Alt+V)', svg: '<line x1="12" y1="2" x2="12" y2="22" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/>' },
-      { id: 'fib', title: 'Fibonacci Retracement (Alt+F)', svg: '<line x1="3" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.6"/><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><line x1="3" y1="19" x2="21" y2="19" stroke="currentColor" stroke-width="1.6"/>' },
-      { id: 'rect', title: 'Rectangle / Zone', svg: '<rect x="4" y="6" width="16" height="12" fill="rgba(41,98,255,0.22)" stroke="currentColor" stroke-width="1.8"/>' },
-      { id: 'long', title: 'Long Position (R:R)', svg: '<rect x="4" y="4" width="16" height="8" fill="rgba(38,166,154,0.35)" stroke="#26a69a" stroke-width="1.5"/><rect x="4" y="12" width="16" height="8" fill="rgba(239,83,80,0.35)" stroke="#ef5350" stroke-width="1.5"/>' },
-      { id: 'short', title: 'Short Position (R:R)', svg: '<rect x="4" y="4" width="16" height="8" fill="rgba(239,83,80,0.35)" stroke="#ef5350" stroke-width="1.5"/><rect x="4" y="12" width="16" height="8" fill="rgba(38,166,154,0.35)" stroke="#26a69a" stroke-width="1.5"/>' },
-      { id: 'brush', title: 'Brush', svg: '<path d="M4 18c3-6 6 2 9-4s5-8 7-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
-      { id: 'text', title: 'Text Note', svg: '<text x="6" y="18" font-size="16" font-weight="700" fill="currentColor">T</text>' },
-      { id: 'measure', title: 'Measure / Ruler', svg: '<path d="M3 17L17 3l4 4L7 21z" fill="none" stroke="currentColor" stroke-width="1.7"/>' },
-    ];
+    let activePair = PAIRS.find(p => p.tv === localStorage.getItem('oc_pair')) || PAIRS[0];
+    let activeInterval = localStorage.getItem('oc_iv') || '15';
+    let activeCat = 'all';
 
-    const TF_MS = { '1m':60e3,'3m':180e3,'5m':300e3,'15m':900e3,'30m':1800e3,'1h':3600e3,'2h':7200e3,'4h':14400e3,'1d':86400e3,'1w':604800e3 };
+    const notesEl = document.getElementById('pair-notes');
+    const notesTitleEl = document.getElementById('notes-title');
+    const notesSavedEl = document.getElementById('notes-saved');
 
-    const state = {
-      pair: PAIRS.find(p => p.symbol === localStorage.getItem('oc_sym')) || PAIRS[0],
-      tf: localStorage.getItem('oc_tf') || '15m',
-      candles: [],
-      rightIndex: 0, barSpacing: 9, priceMin: 0, priceMax: 100, autoScale: true,
-      mouseX: -1, mouseY: -1, mouseIn: false,
-      tool: 'cursor', magnet: false, hideDrawings: false,
-      favTools: JSON.parse(localStorage.getItem('oc_fav_tools') || '["trendline","hline","fib","rect","long"]'),
-      drawings: [], selectedId: null, draft: null,
-      dragMode: null, dragStartX: 0, dragStartY: 0, dragStartRight: 0, dragStartMin: 0, dragStartMax: 0,
-      dragHandleIdx: -1, dragOrigPoints: null,
-      wlCat: 'all', ws: null, timer: null,
-    };
-
-    const canvas = document.getElementById('chart-canvas');
-    const ctx = canvas.getContext('2d');
-    const chartArea = document.getElementById('chart-area');
-    const styleBar = document.getElementById('style-bar');
-    const feedStatus = document.getElementById('feed-status');
-    const Y_W = 72, X_H = 26;
-    let W = 800, H = 600, plotW = 728, plotH = 574;
-
-    function resize() {
-      const r = chartArea.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      W = r.width; H = r.height;
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      plotW = Math.max(100, W - Y_W); plotH = Math.max(100, H - X_H);
-      render();
+    function loadNotes() {
+      notesTitleEl.textContent = `${activePair.label} Notes & Levels`;
+      notesEl.value = localStorage.getItem(`oc_notes_${activePair.tv}`) || '';
+      notesSavedEl.textContent = 'Saved';
     }
 
-    const idxToX = i => plotW - (state.rightIndex - i) * state.barSpacing;
-    const xToIdx = x => state.rightIndex - (plotW - x) / state.barSpacing;
-    const priceToY = p => plotH - ((p - state.priceMin) / (state.priceMax - state.priceMin || 1)) * plotH;
-    const yToPrice = y => state.priceMin + ((plotH - y) / plotH) * (state.priceMax - state.priceMin || 1);
-    const fmtP = p => Number.isFinite(p) ? p.toFixed(state.pair.dec) : '--';
-
-    function snapPoint(x, y) {
-      let idx = xToIdx(x), price = yToPrice(y);
-      if (state.magnet && state.candles.length) {
-        const ci = Math.max(0, Math.min(state.candles.length - 1, Math.round(idx)));
-        const c = state.candles[ci];
-        let best = price, bestD = Infinity;
-        for (const cp of [c.o, c.h, c.l, c.c]) {
-          const d = Math.abs(priceToY(cp) - y);
-          if (d < bestD) { bestD = d; best = cp; }
-        }
-        if (bestD < 28) { idx = ci; price = best; }
-      }
-      return { idx, price };
-    }
-
-    function autoScale() {
-      if (!state.candles.length) return;
-      const l = Math.max(0, Math.floor(xToIdx(0)));
-      const r = Math.min(state.candles.length - 1, Math.ceil(xToIdx(plotW)));
-      let lo = Infinity, hi = -Infinity;
-      for (let i = l; i <= r; i++) {
-        if (state.candles[i].l < lo) lo = state.candles[i].l;
-        if (state.candles[i].h > hi) hi = state.candles[i].h;
-      }
-      if (!Number.isFinite(lo)) return;
-      const pad = (hi - lo) * 0.12 || hi * 0.01 || 1;
-      state.priceMin = lo - pad; state.priceMax = hi + pad;
-    }
-
-    function fitChart() {
-      state.barSpacing = 9; state.rightIndex = state.candles.length + 5;
-      state.autoScale = true; autoScale(); render();
-    }
-
-    // ==================== PERSISTENT DRAWINGS ====================
-    const drawKey = () => `oc_drawings_${state.pair.symbol}`;
-    function saveDrawings() {
-      try { localStorage.setItem(drawKey(), JSON.stringify(state.drawings)); } catch (_) {}
-    }
-    function loadDrawings() {
-      state.selectedId = null; state.draft = null; updateStyleBar();
-      try { state.drawings = JSON.parse(localStorage.getItem(drawKey()) || '[]'); }
-      catch (_) { state.drawings = []; }
-    }
-    function updateStyleBar() {
-      const d = state.drawings.find(x => x.id === state.selectedId);
-      if (!d) { styleBar.classList.add('hidden'); return; }
-      styleBar.classList.remove('hidden');
-      document.getElementById('draw-color').value = d.color || '#2962ff';
-      document.getElementById('draw-width').value = String(d.width || 2);
-      document.getElementById('draw-dash').value = d.dash || 'solid';
-    }
-
-    // ==================== LIVE DATA ====================
-    function stopFeed() {
-      if (state.ws) { try { state.ws.close(); } catch (_) {} state.ws = null; }
-      if (state.timer) { clearInterval(state.timer); state.timer = null; }
-    }
-
-    async function fetchLive(pair, tf) {
-      // 1. Twelve Data if user saved a key
-      const tdKey = localStorage.getItem('oc_td_key');
-      if (tdKey && pair.td) {
-        const tdMap = { '1m':'1min','3m':'5min','5m':'5min','15m':'15min','30m':'30min','1h':'1h','2h':'2h','4h':'4h','1d':'1day','1w':'1week' };
-        try {
-          const res = await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair.td)}&interval=${tdMap[tf]||'15min'}&outputsize=400&apikey=${encodeURIComponent(tdKey)}`);
-          if (res.ok) {
-            const j = await res.json();
-            if (Array.isArray(j.values) && j.values.length) {
-              return {
-                source: 'TwelveData',
-                candles: j.values.slice().reverse().map(v => ({
-                  t: Date.parse(v.datetime.replace(' ', 'T') + 'Z'),
-                  o: +v.open, h: +v.high, l: +v.low, c: +v.close
-                }))
-              };
-            }
-          }
-        } catch (_) {}
-      }
-
-      // 2. Binance Vision (Crypto + EURUSDT/GBPUSDT/AUDUSDT/PAXGUSDT)
-      const bSym = pair.liveSym || (pair.cat === 'crypto' ? pair.symbol : null);
-      if (bSym) {
-        for (const base of ['https://data-api.binance.vision/api/v3/klines', 'https://api.binance.com/api/v3/klines']) {
-          try {
-            const res = await fetch(`${base}?symbol=${bSym}&interval=${tf}&limit=500`);
-            if (res.ok) {
-              const raw = await res.json();
-              if (Array.isArray(raw) && raw.length) {
-                return { source: 'Binance', bSym, candles: raw.map(k => ({ t:+k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4] })) };
-              }
-            }
-          } catch (_) {}
-        }
-      }
-
-      // 3. Kraken OHLC (USDJPY, EURUSD, GBPUSD, AUDUSD)
-      if (pair.kraken) {
-        const krMap = { '1m':1,'3m':5,'5m':5,'15m':15,'30m':30,'1h':60,'2h':60,'4h':240,'1d':1440,'1w':10080 };
-        try {
-          const res = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair.kraken}&interval=${krMap[tf]||15}`);
-          if (res.ok) {
-            const j = await res.json();
-            if (j && j.result) {
-              const key = Object.keys(j.result).find(k => k !== 'last');
-              if (key && Array.isArray(j.result[key]) && j.result[key].length) {
-                return {
-                  source: 'Kraken',
-                  candles: j.result[key].slice(-500).map(k => ({ t:+k[0]*1000, o:+k[1], h:+k[2], l:+k[3], c:+k[4] }))
-                };
-              }
-            }
-          }
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    function genSim(pair, tf) {
-      const step = TF_MS[tf] || 900e3, now = Math.floor(Date.now() / step) * step;
-      let p = pair.base, out = [];
-      for (let i = 300; i >= 0; i--) {
-        const o = p, c = o + (Math.random() - 0.498) * o * 0.003;
-        out.push({ t: now - i * step, o, h: Math.max(o, c) + Math.random()*o*0.001, l: Math.min(o, c) - Math.random()*o*0.001, c });
-        p = c;
-      }
-      return out;
-    }
-
-    async function loadData() {
-      stopFeed();
-      document.getElementById('cur-sym').textContent = state.pair.symbol;
-      document.getElementById('cur-ex').textContent = state.pair.ex;
-      document.getElementById('leg-sym').textContent = state.pair.symbol;
-      loadDrawings();
-
-      const res = await fetchLive(state.pair, state.tf);
-      if (res) {
-        state.candles = res.candles;
-        feedStatus.textContent = `● LIVE (${res.source})`;
-        feedStatus.className = 'status-pill';
-        fitChart();
-        if (res.source === 'Binance' && res.bSym) {
-          try {
-            const ws = new WebSocket(`wss://data-stream.binance.vision/ws/${res.bSym.toLowerCase()}@kline_${state.tf}`);
-            state.ws = ws;
-            ws.onmessage = ev => {
-              const k = JSON.parse(ev.data).k; if (!k) return;
-              const bar = { t:k.t, o:+k.o, h:+k.h, l:+k.l, c:+k.c };
-              const last = state.candles[state.candles.length - 1];
-              if (last && last.t === bar.t) state.candles[state.candles.length - 1] = bar;
-              else { state.candles.push(bar); state.rightIndex += 1; }
-              if (state.autoScale) autoScale();
-              render();
-            };
-          } catch (_) {}
-        } else {
-          state.timer = setInterval(async () => {
-            const fresh = await fetchLive(state.pair, state.tf);
-            if (fresh) { state.candles = fresh.candles; if (state.autoScale) autoScale(); render(); }
-          }, 8000);
-        }
-      } else {
-        state.candles = genSim(state.pair, state.tf);
-        feedStatus.textContent = '● SIM (Add API Key)';
-        feedStatus.className = 'status-pill sim';
-        fitChart();
-      }
-    }
-
-    // ==================== RENDER (NO GRID, NO VOLUME) ====================
-    function render() {
-      ctx.fillStyle = '#131722';
-      ctx.fillRect(0, 0, W, H);
-      if (!state.candles.length) return;
-
-      // Candles
-      ctx.save();
-      ctx.beginPath(); ctx.rect(0, 0, plotW, plotH); ctx.clip();
-      const l = Math.max(0, Math.floor(xToIdx(0)) - 1);
-      const r = Math.min(state.candles.length - 1, Math.ceil(xToIdx(plotW)) + 1);
-      const bw = Math.max(1, Math.min(state.barSpacing * 0.72, 24));
-      for (let i = l; i <= r; i++) {
-        const c = state.candles[i], x = idxToX(i);
-        const yO = priceToY(c.o), yC = priceToY(c.c), yH = priceToY(c.h), yL = priceToY(c.l);
-        const col = c.c >= c.o ? '#26a69a' : '#ef5350';
-        ctx.strokeStyle = col; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(Math.round(x)+0.5, yH); ctx.lineTo(Math.round(x)+0.5, yL); ctx.stroke();
-        ctx.fillStyle = col;
-        ctx.fillRect(x - bw/2, Math.min(yO, yC), bw, Math.max(1, Math.abs(yC - yO)));
-      }
-
-      // Drawings
-      if (!state.hideDrawings) {
-        const list = state.draft ? [...state.drawings, state.draft] : state.drawings;
-        for (const d of list) drawShape(d, d.id === state.selectedId);
-      }
-      ctx.restore();
-
-      // Axes
-      ctx.fillStyle = '#131722';
-      ctx.fillRect(plotW, 0, Y_W, H); ctx.fillRect(0, plotH, W, X_H);
-      ctx.strokeStyle = '#2a2e39'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(plotW+0.5, 0); ctx.lineTo(plotW+0.5, H); ctx.moveTo(0, plotH+0.5); ctx.lineTo(W, plotH+0.5); ctx.stroke();
-
-      ctx.fillStyle = '#787b86'; ctx.font = '11px monospace';
-      const step = niceStep((state.priceMax - state.priceMin) / 8);
-      for (let p = Math.ceil(state.priceMin / step) * step; p <= state.priceMax; p += step) {
-        const y = priceToY(p); if (y > 10 && y < plotH - 10) ctx.fillText(fmtP(p), plotW + 6, y + 4);
-      }
-      const last = state.candles[state.candles.length - 1];
-      if (last) {
-        const ly = Math.max(10, Math.min(plotH - 10, priceToY(last.c)));
-        ctx.fillStyle = last.c >= last.o ? '#26a69a' : '#ef5350';
-        ctx.fillRect(plotW, ly - 10, Y_W, 20);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px monospace';
-        ctx.fillText(fmtP(last.c), plotW + 6, ly + 4);
-      }
-
-      ctx.fillStyle = '#787b86'; ctx.font = '11px sans-serif';
-      const bStep = Math.max(1, Math.ceil(110 / state.barSpacing));
-      for (let i = Math.ceil(Math.max(0, Math.floor(xToIdx(0))) / bStep) * bStep; i <= Math.min(state.candles.length-1, Math.ceil(xToIdx(plotW))); i += bStep) {
-        ctx.fillText(fmtTime(state.candles[i].t, false), idxToX(i) - 24, plotH + 17);
-      }
-
-      // Crosshair
-      if (state.mouseIn && state.mouseX >= 0 && state.mouseX <= plotW && state.mouseY >= 0 && state.mouseY <= plotH) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(209,212,220,0.35)'; ctx.setLineDash([4,4]);
-        ctx.beginPath(); ctx.moveTo(0, state.mouseY+0.5); ctx.lineTo(plotW, state.mouseY+0.5);
-        ctx.moveTo(state.mouseX+0.5, 0); ctx.lineTo(state.mouseX+0.5, plotH); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#363a45'; ctx.fillRect(plotW, state.mouseY - 10, Y_W, 20);
-        ctx.fillStyle = '#fff'; ctx.font = '11px monospace';
-        ctx.fillText(fmtP(yToPrice(state.mouseY)), plotW + 6, state.mouseY + 4);
-        const ci = Math.max(0, Math.min(state.candles.length-1, Math.round(xToIdx(state.mouseX))));
-        const txt = fmtTime(state.candles[ci].t, true);
-        const tw = ctx.measureText(txt).width + 14;
-        ctx.fillStyle = '#363a45'; ctx.fillRect(state.mouseX - tw/2, plotH, tw, X_H);
-        ctx.fillStyle = '#fff'; ctx.fillText(txt, state.mouseX - tw/2 + 7, plotH + 17);
-        ctx.restore();
-      }
-
-      // Legend
-      const ci = (state.mouseIn && state.mouseX <= plotW) ? Math.max(0, Math.min(state.candles.length-1, Math.round(xToIdx(state.mouseX)))) : state.candles.length - 1;
-      const c = state.candles[ci];
-      if (c) {
-        const cls = 'leg-val ' + (c.c >= c.o ? 'up' : 'down');
-        ['o','h','l','c'].forEach(k => { const el = document.getElementById('leg-'+k); el.textContent = fmtP(c[k]); el.className = cls; });
-      }
-    }
-
-    function niceStep(raw) {
-      if (!Number.isFinite(raw) || raw <= 0) return 1;
-      const pow = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / pow;
-      return (f <= 1.5 ? 1 : f <= 3 ? 2 : f <= 7 ? 5 : 10) * pow;
-    }
-
-    function fmtTime(ms, withYear) {
-      const d = new Date(ms), mo = d.toLocaleString('en-US',{month:'short'}), day = d.getDate(), yr = String(d.getFullYear()).slice(-2);
-      const hh = String(d.getHours()).padStart(2,'0'), mm = String(d.getMinutes()).padStart(2,'0');
-      if (state.tf === '1d' || state.tf === '1w') return `${mo} ${day} '${yr}`;
-      return withYear ? `${mo} ${day} '${yr} ${hh}:${mm}` : `${day} ${hh}:${mm}`;
-    }
-
-    function drawShape(d, sel) {
-      const col = d.color || '#2962ff', pts = d.points.map(p => ({ x: idxToX(p.idx), y: priceToY(p.price) }));
-      ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = d.width || 2;
-      ctx.setLineDash(d.dash === 'dashed' ? [7,5] : d.dash === 'dotted' ? [2,4] : []);
-
-      if (d.type === 'trendline' && pts.length >= 2) {
-        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.stroke();
-      } else if (d.type === 'ray' && pts.length >= 2) {
-        const dx = pts[1].x - pts[0].x, dy = pts[1].y - pts[0].y, sc = 4000 / (Math.hypot(dx,dy) || 1);
-        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[0].x + dx*sc, pts[0].y + dy*sc); ctx.stroke();
-      } else if (d.type === 'hline') {
-        ctx.beginPath(); ctx.moveTo(0, pts[0].y); ctx.lineTo(plotW, pts[0].y); ctx.stroke();
-      } else if (d.type === 'vline') {
-        ctx.beginPath(); ctx.moveTo(pts[0].x, 0); ctx.lineTo(pts[0].x, plotH); ctx.stroke();
-      } else if (d.type === 'rect' && pts.length >= 2) {
-        ctx.fillStyle = 'rgba(41,98,255,0.16)';
-        ctx.fillRect(Math.min(pts[0].x,pts[1].x), Math.min(pts[0].y,pts[1].y), Math.abs(pts[1].x-pts[0].x), Math.abs(pts[1].y-pts[0].y));
-        ctx.strokeRect(Math.min(pts[0].x,pts[1].x), Math.min(pts[0].y,pts[1].y), Math.abs(pts[1].x-pts[0].x), Math.abs(pts[1].y-pts[0].y));
-      } else if (d.type === 'fib' && pts.length >= 2) {
-        const x1 = Math.min(pts[0].x,pts[1].x), x2 = Math.max(pts[0].x,pts[1].x), diff = d.points[0].price - d.points[1].price;
-        ctx.font = '11px sans-serif';
-        for (const lv of [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]) {
-          const p = d.points[1].price + diff * lv, y = priceToY(p);
-          ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-          ctx.fillText(`${lv} (${fmtP(p)})`, x1 + 4, y - 3);
-        }
-      } else if ((d.type === 'long' || d.type === 'short') && pts.length >= 2) {
-        const ep = d.points[0].price, tp = d.points[1].price, sp = d.points[2] ? d.points[2].price : ep - (tp - ep)*0.5;
-        const x1 = Math.min(pts[0].x,pts[1].x), x2 = Math.max(pts[0].x,pts[1].x, x1+90);
-        const yE = priceToY(ep), yT = priceToY(tp), yS = priceToY(sp);
-        ctx.fillStyle = 'rgba(38,166,154,0.25)'; ctx.fillRect(x1, Math.min(yE,yT), x2-x1, Math.abs(yT-yE));
-        ctx.fillStyle = 'rgba(239,83,80,0.25)'; ctx.fillRect(x1, Math.min(yE,yS), x2-x1, Math.abs(yS-yE));
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(`${d.type.toUpperCase()} R:R ${(Math.abs(tp-ep)/(Math.abs(ep-sp)||1e-9)).toFixed(2)}`, x1+6, yE-5);
-      } else if (d.type === 'brush' && pts.length >= 2) {
-        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
-      } else if (d.type === 'text') {
-        ctx.font = 'bold 13px sans-serif'; ctx.fillText(d.text || 'Note', pts[0].x, pts[0].y);
-      } else if (d.type === 'measure' && pts.length >= 2) {
-        const diff = d.points[1].price - d.points[0].price, pct = (diff / d.points[0].price)*100;
-        ctx.fillStyle = diff >= 0 ? 'rgba(38,166,154,0.22)' : 'rgba(239,83,80,0.22)';
-        ctx.fillRect(Math.min(pts[0].x,pts[1].x), Math.min(pts[0].y,pts[1].y), Math.abs(pts[1].x-pts[0].x), Math.abs(pts[1].y-pts[0].y));
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(`${diff>=0?'+':''}${fmtP(diff)} (${pct.toFixed(2)}%)`, Math.min(pts[0].x,pts[1].x)+6, Math.min(pts[0].y,pts[1].y)-6);
-      }
-      ctx.restore();
-
-      if (sel && d.type !== 'brush') {
-        for (const p of pts) {
-          ctx.save(); ctx.fillStyle = '#131722'; ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
-        }
-      }
-    }
-
-    // ==================== HIT TEST & POINTERS ====================
-    function distSeg(px,py,x1,y1,x2,y2) {
-      const l2 = (x2-x1)**2 + (y2-y1)**2; if (!l2) return Math.hypot(px-x1,py-y1);
-      const t = Math.max(0, Math.min(1, ((px-x1)*(x2-x1)+(py-y1)*(y2-y1))/l2));
-      return Math.hypot(px-(x1+t*(x2-x1)), py-(y1+t*(y2-y1)));
-    }
-    function hitTest(mx, my) {
-      if (state.hideDrawings) return null;
-      const sel = state.drawings.find(d => d.id === state.selectedId);
-      if (sel && sel.type !== 'brush') {
-        for (let i = 0; i < sel.points.length; i++) {
-          if (Math.hypot(mx - idxToX(sel.points[i].idx), my - priceToY(sel.points[i].price)) <= 9) return { d: sel, h: i };
-        }
-      }
-      for (let i = state.drawings.length - 1; i >= 0; i--) {
-        const d = state.drawings[i], pts = d.points.map(p => ({ x: idxToX(p.idx), y: priceToY(p.price) }));
-        if (d.type === 'hline' && Math.abs(my - pts[0].y) <= 7) return { d, h: -1 };
-        if (d.type === 'vline' && Math.abs(mx - pts[0].x) <= 7) return { d, h: -1 };
-        if ((d.type === 'trendline' || d.type === 'ray') && pts.length >= 2 && distSeg(mx,my,pts[0].x,pts[0].y,pts[1].x,pts[1].y) <= 8) return { d, h: -1 };
-        if (['rect','fib','long','short'].includes(d.type) && pts.length >= 2) {
-          const x1 = Math.min(pts[0].x,pts[1].x)-6, x2 = Math.max(pts[0].x,pts[1].x,x1+90)+6;
-          const ys = pts.map(p=>p.y);
-          if (mx >= x1 && mx <= x2 && my >= Math.min(...ys)-6 && my <= Math.max(...ys)+6) return { d, h: -1 };
-        }
-        if (d.type === 'text' && Math.abs(mx-pts[0].x) < 60 && Math.abs(my-pts[0].y) < 16) return { d, h: -1 };
-      }
-      return null;
-    }
-
-    canvas.addEventListener('mousedown', e => {
-      const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-      if (mx > plotW && my < plotH) {
-        state.dragMode = 'yscale'; state.autoScale = false; state.dragStartY = my;
-        state.dragStartMin = state.priceMin; state.dragStartMax = state.priceMax; return;
-      }
-      if (mx > plotW || my > plotH) return;
-
-      if (state.tool !== 'cursor') {
-        const pt = snapPoint(mx, my);
-        if (state.tool === 'hline' || state.tool === 'vline') {
-          const d = { id: Date.now()+Math.random(), type: state.tool, points: [pt], color: '#2962ff', width: 2, dash: 'solid' };
-          state.drawings.push(d); state.selectedId = d.id; saveDrawings(); setTool('cursor'); updateStyleBar(); render(); return;
-        }
-        if (state.tool === 'text') {
-          const txt = prompt('Enter note:', 'Key Level');
-          if (txt) {
-            const d = { id: Date.now()+Math.random(), type: 'text', points: [pt], text: txt, color: '#f59e0b', width: 2, dash: 'solid' };
-            state.drawings.push(d); state.selectedId = d.id; saveDrawings(); updateStyleBar();
-          }
-          setTool('cursor'); render(); return;
-        }
-        if (state.tool === 'brush') {
-          state.draft = { id: Date.now()+Math.random(), type: 'brush', points: [pt], color: '#2962ff', width: 2, dash: 'solid' };
-          render(); return;
-        }
-        if (!state.draft) {
-          const pts = [pt, { ...pt }];
-          if (state.tool === 'long' || state.tool === 'short') {
-            const span = (state.priceMax - state.priceMin) * 0.08 * (state.tool === 'long' ? 1 : -1);
-            pts[1] = { idx: pt.idx + 12, price: pt.price + span };
-            pts.push({ idx: pt.idx + 12, price: pt.price - span * 0.5 });
-            const d = { id: Date.now()+Math.random(), type: state.tool, points: pts, color: '#2962ff', width: 2, dash: 'solid' };
-            state.drawings.push(d); state.selectedId = d.id; saveDrawings(); setTool('cursor'); updateStyleBar(); render(); return;
-          }
-          state.draft = { id: Date.now()+Math.random(), type: state.tool, points: pts, color: '#2962ff', width: 2, dash: 'solid' };
-          render();
-        } else {
-          state.draft.points[1] = pt;
-          if (state.draft.type !== 'measure') { state.drawings.push(state.draft); state.selectedId = state.draft.id; saveDrawings(); updateStyleBar(); }
-          state.draft = null; setTool('cursor'); render();
-        }
-        return;
-      }
-
-      const hit = hitTest(mx, my);
-      if (hit) {
-        state.selectedId = hit.d.id; updateStyleBar();
-        state.dragStartX = mx; state.dragStartY = my; state.dragOrigPoints = hit.d.points.map(p => ({ ...p }));
-        state.dragMode = hit.h >= 0 ? 'handle' : 'move'; state.dragHandleIdx = hit.h;
-        render(); return;
-      }
-      state.selectedId = null; updateStyleBar();
-      state.dragMode = 'pan'; state.dragStartX = mx; state.dragStartY = my;
-      state.dragStartRight = state.rightIndex; state.dragStartMin = state.priceMin; state.dragStartMax = state.priceMax;
-      render();
+    notesEl.addEventListener('input', () => {
+      localStorage.setItem(`oc_notes_${activePair.tv}`, notesEl.value);
+      notesSavedEl.textContent = 'Saved';
     });
 
-    window.addEventListener('mousemove', e => {
-      const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-      state.mouseX = mx; state.mouseY = my; state.mouseIn = mx >= 0 && mx <= W && my >= 0 && my <= H;
-      if (state.draft) {
-        const pt = snapPoint(mx, my);
-        if (state.draft.type === 'brush') state.draft.points.push(pt); else state.draft.points[1] = pt;
-        render(); return;
-      }
-      if (state.dragMode === 'pan') {
-        state.rightIndex = state.dragStartRight - (mx - state.dragStartX) / state.barSpacing;
-        if (state.autoScale) autoScale();
-        else { const dp = ((my - state.dragStartY)/plotH)*(state.dragStartMax - state.dragStartMin); state.priceMin = state.dragStartMin + dp; state.priceMax = state.dragStartMax + dp; }
-        render(); return;
-      }
-      if (state.dragMode === 'yscale') {
-        const f = Math.exp((my - state.dragStartY) * 0.005), mid = (state.dragStartMin + state.dragStartMax)/2, half = ((state.dragStartMax - state.dragStartMin)/2)*f;
-        state.priceMin = mid - half; state.priceMax = mid + half; render(); return;
-      }
-      if (state.dragMode === 'handle' || state.dragMode === 'move') {
-        const d = state.drawings.find(x => x.id === state.selectedId);
-        if (d) {
-          if (state.dragMode === 'handle') d.points[state.dragHandleIdx] = snapPoint(mx, my);
-          else {
-            const di = (mx - state.dragStartX)/state.barSpacing, dp = yToPrice(my) - yToPrice(state.dragStartY);
-            d.points = state.dragOrigPoints.map(p => ({ idx: p.idx + di, price: p.price + dp }));
-          }
-          render();
-        }
-        return;
-      }
-      if (state.mouseIn) render();
-    });
-
-    window.addEventListener('mouseup', () => {
-      if (state.draft && state.draft.type === 'brush') {
-        if (state.draft.points.length > 2) { state.drawings.push(state.draft); saveDrawings(); }
-        state.draft = null; setTool('cursor'); render();
-      }
-      if (state.dragMode === 'handle' || state.dragMode === 'move') saveDrawings();
-      state.dragMode = null;
-    });
-
-    canvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, anchor = xToIdx(mx);
-      state.barSpacing = Math.max(2, Math.min(45, state.barSpacing * (e.deltaY < 0 ? 1.12 : 1/1.12)));
-      state.rightIndex = anchor + (plotW - mx) / state.barSpacing;
-      if (state.autoScale) autoScale();
-      render();
-    }, { passive: false });
-
-    // ==================== TOOLBAR & FAVORITE TOOLS ====================
-    function setTool(id) {
-      state.tool = id; state.draft = null;
-      document.querySelectorAll('.draw-btn[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === id));
-    }
-
-    function renderToolbars() {
-      const tb = document.getElementById('left-toolbar');
-      tb.innerHTML = '';
-      for (const t of TOOLS) {
-        const wrap = document.createElement('div'); wrap.className = 'tool-wrap';
-        const btn = document.createElement('button');
-        btn.className = 'draw-btn' + (state.tool === t.id ? ' active' : '');
-        btn.dataset.tool = t.id; btn.title = t.title;
-        btn.innerHTML = `<svg viewBox="0 0 24 24">${t.svg}</svg>`;
-        btn.addEventListener('click', () => setTool(t.id));
-        wrap.appendChild(btn);
-
-        if (t.id !== 'cursor') {
-          const star = document.createElement('button');
-          const isFav = state.favTools.includes(t.id);
-          star.className = 'star-btn' + (isFav ? ' fav' : '');
-          star.textContent = isFav ? '★' : '☆';
-          star.title = isFav ? 'Remove from Favorites' : 'Add to Favorites';
-          star.addEventListener('click', e => {
-            e.stopPropagation();
-            if (state.favTools.includes(t.id)) state.favTools = state.favTools.filter(x => x !== t.id);
-            else state.favTools.push(t.id);
-            localStorage.setItem('oc_fav_tools', JSON.stringify(state.favTools));
-            renderToolbars();
-          });
-          wrap.appendChild(star);
-        }
-        tb.appendChild(wrap);
-      }
-
-      const sp = document.createElement('div'); sp.className = 'spacer'; tb.appendChild(sp);
-
-      const mag = document.createElement('button');
-      mag.className = 'draw-btn' + (state.magnet ? ' active' : ''); mag.title = 'Magnet Mode';
-      mag.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0012 0V4h-3v8a3 3 0 01-6 0V4H6z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-      mag.addEventListener('click', () => { state.magnet = !state.magnet; mag.classList.toggle('active', state.magnet); });
-      tb.appendChild(mag);
-
-      const clr = document.createElement('button');
-      clr.className = 'draw-btn danger'; clr.title = 'Clear Drawings for This Pair';
-      clr.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-      clr.addEventListener('click', () => {
-        if (state.drawings.length && confirm(`Clear all drawings on ${state.pair.symbol}?`)) {
-          state.drawings = []; state.selectedId = null; saveDrawings(); updateStyleBar(); render();
-        }
+    function mountChart() {
+      loadNotes();
+      const container = document.getElementById('tv-container');
+      container.innerHTML = '<div id="tv-chart-widget" style="width:100%;height:100%;"></div>';
+      new TradingView.widget({
+        container_id: 'tv-chart-widget',
+        autosize: true,
+        symbol: activePair.tv,
+        interval: activeInterval,
+        timezone: 'Etc/UTC',
+        theme: 'dark',
+        style: '1',
+        locale: 'en',
+        gridColor: 'rgba(0, 0, 0, 0)',
+        backgroundColor: '#131722',
+        enable_publishing: false,
+        allow_symbol_change: true,
+        hide_side_toolbar: false,
+        hide_top_toolbar: false,
+        hide_volume: true,
+        withdateranges: true,
+        save_image: true,
+        details: false,
+        studies: [],
+        enabled_features: ['use_localstorage_for_settings'],
+        disabled_features: ['create_volume_indicator_by_default'],
+        overrides: {
+          'paneProperties.background': '#131722',
+          'paneProperties.vertGridProperties.color': 'rgba(0, 0, 0, 0)',
+          'paneProperties.horzGridProperties.color': 'rgba(0, 0, 0, 0)',
+        },
       });
-      tb.appendChild(clr);
-
-      // Floating Favorites Bar
-      const fb = document.getElementById('fav-bar');
-      fb.innerHTML = '';
-      if (!state.favTools.length) { fb.classList.add('hidden'); return; }
-      fb.classList.remove('hidden');
-      const grip = document.createElement('span'); grip.className = 'fav-grip'; grip.textContent = '★'; fb.appendChild(grip);
-      for (const fid of state.favTools) {
-        const t = TOOLS.find(x => x.id === fid); if (!t) continue;
-        const b = document.createElement('button');
-        b.className = 'draw-btn' + (state.tool === t.id ? ' active' : '');
-        b.dataset.tool = t.id; b.title = t.title; b.style.width = '28px'; b.style.height = '28px';
-        b.innerHTML = `<svg viewBox="0 0 24 24">${t.svg}</svg>`;
-        b.addEventListener('click', () => setTool(t.id));
-        fb.appendChild(b);
-      }
     }
 
-    // ==================== WATCHLIST & CONTROLS ====================
-    function renderWL() {
-      const list = document.getElementById('wl-list'); list.innerHTML = '';
-      const items = state.wlCat === 'all' ? PAIRS : PAIRS.filter(p => p.cat === state.wlCat);
+    function renderWatchlist() {
+      const list = document.getElementById('wl-list');
+      list.innerHTML = '';
+      const items = activeCat === 'all' ? PAIRS : PAIRS.filter(p => p.cat === activeCat);
       for (const p of items) {
         const el = document.createElement('div');
-        el.className = 'wl-row' + (p.symbol === state.pair.symbol ? ' active' : '');
-        el.innerHTML = `<div><div class="wl-sym">${p.symbol}</div><div class="wl-ex">${p.ex}</div></div>`;
+        el.className = 'wl-item' + (p.tv === activePair.tv ? ' active' : '');
+        el.innerHTML = `<span class="wl-sym">${p.label}</span><span class="wl-ex">${p.ex}</span>`;
         el.addEventListener('click', () => {
-          state.pair = p; localStorage.setItem('oc_sym', p.symbol); renderWL(); loadData();
+          activePair = p;
+          localStorage.setItem('oc_pair', p.tv);
+          renderWatchlist();
+          mountChart();
         });
         list.appendChild(el);
       }
     }
 
-    document.querySelectorAll('.tf-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.tf === state.tf);
-      b.addEventListener('click', () => {
-        document.querySelectorAll('.tf-btn').forEach(x => x.classList.remove('active'));
-        b.classList.add('active'); state.tf = b.dataset.tf; localStorage.setItem('oc_tf', state.tf); loadData();
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.iv === activeInterval);
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeInterval = btn.dataset.iv;
+        localStorage.setItem('oc_iv', activeInterval);
+        mountChart();
       });
     });
-    document.querySelectorAll('.wl-tab').forEach(b => b.addEventListener('click', () => {
-      document.querySelectorAll('.wl-tab').forEach(x => x.classList.remove('active'));
-      b.classList.add('active'); state.wlCat = b.dataset.cat; renderWL();
-    }));
-    document.getElementById('btn-fit').addEventListener('click', fitChart);
-    document.getElementById('btn-wl').addEventListener('click', () => { document.getElementById('watchlist').classList.toggle('hidden'); resize(); });
 
-    // Style bar
-    document.getElementById('draw-color').addEventListener('input', e => { const d = state.drawings.find(x=>x.id===state.selectedId); if (d){ d.color=e.target.value; saveDrawings(); render(); }});
-    document.getElementById('draw-width').addEventListener('change', e => { const d = state.drawings.find(x=>x.id===state.selectedId); if (d){ d.width=+e.target.value; saveDrawings(); render(); }});
-    document.getElementById('draw-dash').addEventListener('change', e => { const d = state.drawings.find(x=>x.id===state.selectedId); if (d){ d.dash=e.target.value; saveDrawings(); render(); }});
-    document.getElementById('draw-del').addEventListener('click', () => {
-      if (!state.selectedId) return;
-      state.drawings = state.drawings.filter(x => x.id !== state.selectedId);
-      state.selectedId = null; saveDrawings(); updateStyleBar(); render();
+    document.querySelectorAll('.wl-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.wl-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        renderWatchlist();
+      });
     });
 
-    // API key modal
-    const apiModal = document.getElementById('api-modal'), tdInput = document.getElementById('td-key-input');
-    document.getElementById('btn-settings').addEventListener('click', () => { tdInput.value = localStorage.getItem('oc_td_key') || ''; apiModal.classList.remove('hidden'); });
-    document.getElementById('api-cancel').addEventListener('click', () => apiModal.classList.add('hidden'));
-    document.getElementById('api-bg').addEventListener('click', () => apiModal.classList.add('hidden'));
-    document.getElementById('api-save').addEventListener('click', () => {
-      const k = tdInput.value.trim();
-      if (k) localStorage.setItem('oc_td_key', k); else localStorage.removeItem('oc_td_key');
-      apiModal.classList.add('hidden'); loadData();
+    const wl = document.getElementById('watchlist');
+    document.getElementById('toggle-wl').addEventListener('click', () => {
+      wl.classList.toggle('hidden');
     });
 
-    window.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { setTool('cursor'); state.selectedId = null; updateStyleBar(); render(); }
-      else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (state.selectedId && document.activeElement.tagName !== 'INPUT') {
-          state.drawings = state.drawings.filter(x => x.id !== state.selectedId);
-          state.selectedId = null; saveDrawings(); updateStyleBar(); render();
-        }
-      }
-      else if (e.altKey && e.key.toLowerCase() === 't') { e.preventDefault(); setTool('trendline'); }
-      else if (e.altKey && e.key.toLowerCase() === 'h') { e.preventDefault(); setTool('hline'); }
-      else if (e.altKey && e.key.toLowerCase() === 'v') { e.preventDefault(); setTool('vline'); }
-      else if (e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); setTool('fib'); }
-    });
-
-    window.addEventListener('resize', resize);
-    renderToolbars();
-    renderWL();
-    resize();
-    loadData();
-  })();
+    renderWatchlist();
+    mountChart();
   </script>
 </body>
 </html>

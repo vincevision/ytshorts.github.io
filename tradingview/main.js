@@ -1,56 +1,22 @@
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, shell } = require('electron');
 const path = require('path');
-
-const DERIV_CHARTS_URL = 'https://charts.deriv.com';
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 960,
+    width: 1400,
+    height: 860,
+    minWidth: 900,
     minHeight: 600,
     backgroundColor: '#131722',
-    title: 'OpenChart — Free TradingView Desktop',
+    autoHideMenuBar: true,
+    title: 'OpenChart — Free TradingView',
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      partition: 'persist:openchart',
     },
   });
 
-  // Load local OpenChart app (persistent drawings + favorite tools bar)
   win.loadFile(path.join(__dirname, 'index.html'));
-
-  const menu = Menu.buildFromTemplate([
-    {
-      label: 'Charts',
-      submenu: [
-        {
-          label: 'Deriv Charts (Full Drawing Tools & Favorites)',
-          click: () => win.loadURL(DERIV_CHARTS_URL),
-        },
-        {
-          label: 'OpenChart Local Widget',
-          click: () => win.loadFile(path.join(__dirname, 'index.html')),
-        },
-        { type: 'separator' },
-        { role: 'reload' },
-        { role: 'forceReload' },
-        { type: 'separator' },
-        { role: 'quit' },
-      ],
-    },
-    {
-      label: 'View',
-      submenu: [
-        { role: 'togglefullscreen' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
-        { role: 'resetZoom' },
-      ],
-    },
-  ]);
-  Menu.setApplicationMenu(menu);
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
