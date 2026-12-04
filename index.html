@@ -328,7 +328,7 @@
         <div class="body">
           <div class="row between"><span class="label">Container</span>
             <select id="fmtSelect" style="width:auto;padding:5px 8px;font-size:11.5px" aria-label="Output container">
-              <option value="auto">Auto (MP4 → WebM)</option>
+              <option value="auto">Auto — WebM (reliable)</option>
               <option value="mp4">MP4</option>
               <option value="webm">WebM</option>
             </select>
@@ -3435,7 +3435,9 @@ function pickMime(pref) {
   pref = pref || formatPref || "auto";
   if (pref === "webm") return firstSupported(MIME_WEBM);
   if (pref === "mp4") return firstSupported(MIME_MP4);
-  return firstSupported(MIME_MP4) || firstSupported(MIME_WEBM);
+  // Auto prefers WebM: Chrome's MP4 recorder regularly ships a broken video
+  // track (file plays, picture is black). MP4 stays available in the dropdown.
+  return firstSupported(MIME_WEBM) || firstSupported(MIME_MP4);
 }
 function openCapture(method) {
   const vs = method === "timer" ? canvas.captureStream(30) : canvas.captureStream(0);
@@ -3490,7 +3492,8 @@ function videoActivity(blob) {
       const a = await meanLumaAt(v, dur * 0.3);
       const b = await meanLumaAt(v, dur * 0.8);
       if (a == null || b == null) return finish({ ok: true, w, h, dur, a: 0, b: 0, animated: true, unmeasured: true });
-      finish({ ok: true, w, h, dur, a, b, animated: Math.abs(a - b) > 2.5 || (a + b) > 0 && Math.abs(a - b) > 1.5 });
+      const black = (a + b) / 2 < 3;
+      finish({ ok: true, w, h, dur, a, b, black, animated: !black && Math.abs(a - b) > 2 });
     };
     v.src = url;
     setTimeout(() => finish({ ok: true, unmeasured: true, animated: true }), 6000);
@@ -3600,7 +3603,7 @@ async function recordClip(opts = {}) {
   stopAllAudio();
   drawFrame(from);
   await new Promise(r => setTimeout(r, 90));
-  const method = opts.method === "timer" ? "timer" : "frames";
+  const method = opts.method === "frames" ? "frames" : "timer";
   const cap = openCapture(method);
   const videoStream = cap.vs;
   const frameTrack = cap.track;
@@ -3707,12 +3710,12 @@ async function renderAndDownload() {
     $("#exportMsg").textContent = "Recording in real time at 30 fps with soundtrack. Keep this tab visible until it finishes.";
     // Pass 1 pushes each drawn frame by hand; if a browser ever returns a still
     // picture we retry with the timer capture, then with the other container.
-    const webmAlt = firstSupported(MIME_WEBM);
-    const plans = [{ mime, method: "frames", label: "" }];
-    plans.push({ mime, method: "timer", label: "The frame-by-frame capture came back static — re-rendering with the timer capture…" });
-    if (webmAlt && webmAlt !== mime) {
-      plans.push({ mime: webmAlt, method: "timer", label: "Still static — re-rendering as WebM…" });
+    const alt = firstSupported(MIME_WEBM) === mime ? firstSupported(MIME_MP4) : firstSupported(MIME_WEBM);
+    const plans = [{ mime, method: "timer", label: "" }];
+    if (alt && alt !== mime) {
+      plans.push({ mime: alt, method: "timer", label: "That file came back blank — re-rendering with the other container…" });
     }
+    plans.push({ mime, method: "frames", label: "Still blank — trying the frame-by-frame capture…" });
     let res = null, valid = false, act = null;
     for (let i = 0; i < plans.length; i++) {
       const plan = plans[i];
@@ -3734,7 +3737,9 @@ async function renderAndDownload() {
     }
     if (!valid) throw new Error("The recorder produced a file without a playable video track. Try the WebM container in the Output panel.");
     if (act && act.ok && !act.animated && !act.unmeasured) {
-      throw new Error("The browser recorded a still picture instead of video. Try closing other tabs or the WebM container.");
+      throw new Error(act.black
+        ? "The browser recorded a blank video track. Close other tabs, then try again — or pick the other container below."
+        : "The browser recorded a still picture instead of video. Try closing other tabs or the other container.");
     }
     const ext = mimeExt(res.mime);
     const name = (episode.meta.title || "episode").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
@@ -4047,14 +4052,14 @@ async function testExportClip() {
   let mime = pickMime();
   if (!mime) return { status: "skip", detail: "MediaRecorder is unavailable" };
   try {
-    let res = await recordClip({ from: 0, dur: 3.2, mime, method: "frames" });
+    let res = await recordClip({ from: 0, dur: 3.2, mime, method: "timer" });
     if (!res.blob.size) return { status: "fail", detail: "Empty file" };
     let valid = await probeBlobVideo(res.blob, 4000);
     let act = valid ? await videoActivity(res.blob) : { animated: false };
     let note = "";
     if (!valid || (!act.unmeasured && !act.animated)) {
-      note = valid ? " · frame-capture froze, timer capture used" : " · track unplayable";
-      const fallback = firstSupported(MIME_WEBM) && /mp4/i.test(res.mime) ? firstSupported(MIME_WEBM) : res.mime;
+      note = valid ? (act.black ? " · blank capture, retried" : " · frozen capture, retried") : " · track unplayable";
+      const fallback = /mp4/i.test(res.mime) ? (firstSupported(MIME_WEBM) || res.mime) : (firstSupported(MIME_MP4) || res.mime);
       res = await recordClip({ from: 0, dur: 3.2, mime: fallback, method: "timer" });
       valid = await probeBlobVideo(res.blob, 4000);
       act = valid ? await videoActivity(res.blob) : { animated: false };
