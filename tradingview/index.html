@@ -51,6 +51,17 @@
     .tf-btn:hover { background: #2a2e39; color: #fff; }
     .tf-btn.active { background: rgba(41, 98, 255, 0.25); color: #6b9bff; }
     .tf-spacer { flex: 1; }
+    #candle-timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      color: #26a69a;
+      background: rgba(38, 166, 154, 0.14);
+      border: 1px solid rgba(38, 166, 154, 0.3);
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
     #toggle-wl {
       background: transparent;
       color: #d1d4dc;
@@ -180,6 +191,7 @@
       <button class="tf-btn" data-iv="W">1W</button>
       <button class="tf-btn" data-iv="M">1M</button>
       <div class="tf-spacer"></div>
+      <span id="candle-timer" title="Time left until current candle closes">--:--</span>
       <button id="toggle-wl">☰ Pairs</button>
     </div>
 
@@ -282,6 +294,7 @@
           'paneProperties.background': '#131722',
           'paneProperties.vertGridProperties.color': 'rgba(0, 0, 0, 0)',
           'paneProperties.horzGridProperties.color': 'rgba(0, 0, 0, 0)',
+          'mainSeriesProperties.showCountdown': true,
         },
       });
     }
@@ -328,6 +341,41 @@
     document.getElementById('toggle-wl').addEventListener('click', () => {
       wl.classList.toggle('hidden');
     });
+
+    const timerEl = document.getElementById('candle-timer');
+    function updateCandleTimer() {
+      const now = Date.now();
+      let remSec = 0;
+      if (activeInterval === 'D') {
+        const next = new Date();
+        next.setUTCHours(24, 0, 0, 0);
+        remSec = Math.max(0, Math.floor((next.getTime() - now) / 1000));
+      } else if (activeInterval === 'W') {
+        const d = new Date();
+        const daysToMon = (8 - d.getUTCDay()) % 7 || 7;
+        d.setUTCDate(d.getUTCDate() + daysToMon);
+        d.setUTCHours(0, 0, 0, 0);
+        remSec = Math.max(0, Math.floor((d.getTime() - now) / 1000));
+      } else if (activeInterval === 'M') {
+        const d = new Date();
+        const next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+        remSec = Math.max(0, Math.floor((next.getTime() - now) / 1000));
+      } else {
+        const ivSec = parseInt(activeInterval, 10) * 60;
+        const curSec = Math.floor(now / 1000);
+        remSec = ivSec - (curSec % ivSec);
+      }
+      const days = Math.floor(remSec / 86400);
+      const hrs = Math.floor((remSec % 86400) / 3600);
+      const mins = Math.floor((remSec % 3600) / 60);
+      const secs = remSec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      if (days > 0) timerEl.textContent = `${days}d ${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+      else if (hrs > 0) timerEl.textContent = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+      else timerEl.textContent = `${pad(mins)}:${pad(secs)}`;
+    }
+    setInterval(updateCandleTimer, 1000);
+    updateCandleTimer();
 
     renderWatchlist();
     mountChart();
