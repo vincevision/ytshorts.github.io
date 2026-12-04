@@ -192,6 +192,7 @@
       <button class="tf-btn" data-iv="M">1M</button>
       <div class="tf-spacer"></div>
       <span id="candle-timer" title="Time left until current candle closes">--:--</span>
+      <button id="btn-settings" class="tf-btn" title="Candle Colors & Chart Settings">⚙</button>
       <button id="toggle-wl">☰ Pairs</button>
     </div>
 
@@ -216,6 +217,34 @@
           <textarea id="pair-notes" placeholder="Save key levels, zones, bias... (auto-saved per pair)"></textarea>
         </div>
       </aside>
+    </div>
+  </div>
+
+  <!-- Chart Settings Modal -->
+  <div id="settings-modal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);">
+    <div style="background:#1e222d;border:1px solid #2a2e39;border-radius:8px;padding:16px;width:320px;box-shadow:0 12px 36px rgba(0,0,0,0.6);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong style="color:#fff;font-size:14px;">Chart Settings</strong>
+        <button id="close-settings" style="background:none;border:none;color:#787b86;cursor:pointer;font-size:16px;">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Bullish Candle</span>
+          <input type="color" id="col-up" value="#26a69a" />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Bearish Candle</span>
+          <input type="color" id="col-down" value="#ef5350" />
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Background</span>
+          <input type="color" id="col-bg" value="#131722" />
+        </label>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;">
+        <button id="reset-settings" style="background:transparent;color:#d1d4dc;border:1px solid #2a2e39;border-radius:4px;padding:6px 10px;cursor:pointer;">Reset</button>
+        <button id="save-settings" style="background:#2962ff;color:#fff;border:none;border-radius:4px;padding:6px 14px;font-weight:600;cursor:pointer;">Apply</button>
+      </div>
     </div>
   </div>
 
@@ -248,6 +277,8 @@
     let activePair = PAIRS.find(p => p.tv === localStorage.getItem('oc_pair')) || PAIRS[0];
     let activeInterval = localStorage.getItem('oc_iv') || '15';
     let activeCat = 'all';
+    const DEFAULT_COLORS = { up: '#26a69a', down: '#ef5350', bg: '#131722' };
+    let chartColors = Object.assign({}, DEFAULT_COLORS, JSON.parse(localStorage.getItem('oc_colors') || '{}'));
 
     const notesEl = document.getElementById('pair-notes');
     const notesTitleEl = document.getElementById('notes-title');
@@ -278,7 +309,7 @@
         style: '1',
         locale: 'en',
         gridColor: 'rgba(0, 0, 0, 0)',
-        backgroundColor: '#131722',
+        backgroundColor: chartColors.bg,
         enable_publishing: false,
         allow_symbol_change: true,
         hide_side_toolbar: false,
@@ -291,10 +322,16 @@
         enabled_features: ['use_localstorage_for_settings'],
         disabled_features: ['create_volume_indicator_by_default'],
         overrides: {
-          'paneProperties.background': '#131722',
+          'paneProperties.background': chartColors.bg,
           'paneProperties.vertGridProperties.color': 'rgba(0, 0, 0, 0)',
           'paneProperties.horzGridProperties.color': 'rgba(0, 0, 0, 0)',
           'mainSeriesProperties.showCountdown': true,
+          'mainSeriesProperties.candleStyle.upColor': chartColors.up,
+          'mainSeriesProperties.candleStyle.downColor': chartColors.down,
+          'mainSeriesProperties.candleStyle.borderUpColor': chartColors.up,
+          'mainSeriesProperties.candleStyle.borderDownColor': chartColors.down,
+          'mainSeriesProperties.candleStyle.wickUpColor': chartColors.up,
+          'mainSeriesProperties.candleStyle.wickDownColor': chartColors.down,
         },
       });
     }
@@ -376,6 +413,33 @@
     }
     setInterval(updateCandleTimer, 1000);
     updateCandleTimer();
+
+    const settingsModal = document.getElementById('settings-modal');
+    const colUp = document.getElementById('col-up');
+    const colDown = document.getElementById('col-down');
+    const colBg = document.getElementById('col-bg');
+
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      colUp.value = chartColors.up;
+      colDown.value = chartColors.down;
+      colBg.value = chartColors.bg;
+      settingsModal.style.display = 'flex';
+    });
+    document.getElementById('close-settings').addEventListener('click', () => {
+      settingsModal.style.display = 'none';
+    });
+    document.getElementById('reset-settings').addEventListener('click', () => {
+      chartColors = Object.assign({}, DEFAULT_COLORS);
+      localStorage.setItem('oc_colors', JSON.stringify(chartColors));
+      settingsModal.style.display = 'none';
+      mountChart();
+    });
+    document.getElementById('save-settings').addEventListener('click', () => {
+      chartColors = { up: colUp.value, down: colDown.value, bg: colBg.value };
+      localStorage.setItem('oc_colors', JSON.stringify(chartColors));
+      settingsModal.style.display = 'none';
+      mountChart();
+    });
 
     renderWatchlist();
     mountChart();
