@@ -241,7 +241,7 @@
         <div class="badge"><span class="dot"></span><span id="badgeRes">1080 × 1920</span></div>
         <div class="badge" id="badgeFps">30 fps</div>
         <div class="badge mono" id="badgeTime">00:00.00 / 00:35.00</div>
-        <div class="badge mono" id="badgeBuild" title="Build stamp — lets you confirm the latest version is loaded">webm&nbsp;b7</div>
+        <div class="badge mono" id="badgeBuild" title="Build stamp — lets you confirm the latest version is loaded">webm&nbsp;b8</div>
       </div>
       <div class="stageHint">Space play · R restart · E export · T tests</div>
     </div>
@@ -287,6 +287,7 @@
             <input type="checkbox" id="voDuck" checked style="accent-color:var(--accent)">
             <span class="hint" style="margin:0">Lower the music under the voiceover</span>
           </label>
+          <div class="hint">Voiceover loudness is automatically evened out for preview and export.</div>
         </div>
       </section>
 
@@ -4161,7 +4162,7 @@ function reflowTimings() {
 --------------------------------------------------------------------------- */
 const Sound = {
   ctx: null, master: null, comp: null, monitor: null,
-  musicBus: null, sfxBus: null, voBus: null, duck: null,
+  musicBus: null, sfxBus: null, voBus: null, voiceComp: null, mix: null, limiter: null, duck: null,
   streamDest: null, noiseBuffer: null, sources: [], started: false,
   anchorAudio: 0, anchorT: 0
 };
@@ -4183,18 +4184,29 @@ function ensureAudio() {
   Sound.duck = c.createGain(); Sound.duck.gain.value = 1;
   Sound.musicBus = c.createGain(); Sound.musicBus.gain.value = 0.9;
   Sound.sfxBus = c.createGain(); Sound.sfxBus.gain.value = 1;
-  Sound.voBus = c.createGain(); Sound.voBus.gain.value = 1;
-  // routing: buses -> master -> comp -> monitor -> speakers, and comp -> recorder stream
+  Sound.voBus = c.createGain(); Sound.voBus.gain.value = voState.volume;
+  // Keep music and effects from driving the voice compressor. Both preview and
+  // recorder receive the same post-mix limiter, which catches occasional peaks.
+  Sound.voiceComp = c.createDynamicsCompressor();
+  Sound.voiceComp.threshold.value = -21; Sound.voiceComp.knee.value = 10;
+  Sound.voiceComp.ratio.value = 3; Sound.voiceComp.attack.value = .004; Sound.voiceComp.release.value = .15;
+  Sound.mix = c.createGain();
+  Sound.limiter = c.createDynamicsCompressor();
+  Sound.limiter.threshold.value = -2; Sound.limiter.knee.value = 0;
+  Sound.limiter.ratio.value = 20; Sound.limiter.attack.value = .003; Sound.limiter.release.value = .1;
   Sound.musicBus.connect(Sound.duck);
   Sound.duck.connect(Sound.master);
   Sound.sfxBus.connect(Sound.master);
-  Sound.voBus.connect(Sound.master);
   Sound.master.connect(Sound.comp);
-  Sound.comp.connect(Sound.monitor);
+  Sound.comp.connect(Sound.mix);
+  Sound.voiceComp.connect(Sound.voBus);
+  Sound.voBus.connect(Sound.mix);
+  Sound.mix.connect(Sound.limiter);
+  Sound.limiter.connect(Sound.monitor);
   Sound.monitor.connect(c.destination);
   try {
     Sound.streamDest = c.createMediaStreamDestination();
-    Sound.comp.connect(Sound.streamDest);
+    Sound.limiter.connect(Sound.streamDest);
   } catch (e) { Sound.streamDest = null; }
   // noise buffer
   const len = Math.floor(c.sampleRate * 2);
@@ -4575,9 +4587,8 @@ function scheduleAudio(fromT, atCtxTime, opts = {}) {
     const c2 = Sound.ctx;
     const src = c2.createBufferSource();
     src.buffer = vo.buffer;
-    const g = c2.createGain();
-    g.gain.value = vo.volume;
-    src.connect(g); g.connect(Sound.voBus);
+    Sound.voBus.gain.value = vo.volume;
+    src.connect(Sound.voiceComp);
     const startAt = atCtxTime + (vo.offset - fromT);
     if (startAt >= atCtxTime) {
       src.start(startAt);
@@ -5494,6 +5505,7 @@ async function runAllTests() {
   push("Text fit · horizontal 1920×1080", testTextFit(1920, 1080));
   push("Visual change cadence", testCadence());
   push("Audio cues & voiceover", testAudioGraph());
+  push("Voiceover level", testVoiceLeveling());
   push("Self-contained (offline)", testAssets());
   push("Audio graph boot", await (async () => {
     const c = ensureAudio();
@@ -5663,17 +5675,73 @@ function computeVoiceEnvelope(buf) {
   }
   return env;
 }
+/* Gated short-term RMS levelling: preserve pauses, channel balance and timing.
+   The symmetric analysis window avoids a sudden gain jump at a sentence onset.
+   Gain is bounded so background noise is not pulled up in silent gaps. */
+function levelVoiceover(buf) {
+  const c = ensureAudio();
+  const n = buf.length, channels = buf.numberOfChannels, sr = buf.sampleRate;
+  const step = Math.max(1, Math.round(sr * .05)), count = Math.ceil(n / step);
+  const inputs = Array.from({length:channels}, (_, i) => buf.getChannelData(i));
+  const energies = new Float64Array(count);
+  let loudest = 0;
+  for (let b=0; b<count; b++) {
+    let sum=0, samples=0, end=Math.min(n,(b+1)*step);
+    for (const ch of inputs) for(let i=b*step;i<end;i++){const v=ch[i];sum+=v*v;samples++;}
+    const rms=Math.sqrt(sum/Math.max(1,samples));
+    energies[b]=rms*rms; loudest=Math.max(loudest,rms);
+  }
+  if (loudest < .00001) return buf;
+  const gate = Math.max(.0025, Math.min(.02, loudest*.06));
+  const gains = new Float32Array(count);
+  for(let b=0;b<count;b++) {
+    let sum=0, active=0;
+    for(let j=Math.max(0,b-8);j<=Math.min(count-1,b+8);j++) {
+      if (energies[j]>=gate*gate) { sum+=energies[j];active++; }
+    }
+    gains[b] = active ? clamp(.12/Math.max(.012,Math.sqrt(sum/active)), .4, 6.4) : 1;
+  }
+  // Smooth corrections without changing the number or position of samples.
+  for(let b=1;b<count;b++) gains[b] = gains[b-1]*.72 + gains[b]*.28;
+  const out = c.createBuffer(channels,n,sr);
+  for(let k=0;k<channels;k++) {
+    const src=inputs[k], dst=out.getChannelData(k);
+    for(let i=0;i<n;i++) {
+      const b=Math.min(count-1,Math.floor(i/step));
+      const next=Math.min(count-1,b+1), f=(i-b*step)/step;
+      const v=src[i]*(gains[b]*(1-f)+gains[next]*f), a=Math.abs(v);
+      // Soft ceiling for rare boosted transients, without changing quiet speech.
+      dst[i]=a<=.8 ? v : Math.sign(v)*(.8+.18*Math.tanh((a-.8)/.18));
+    }
+  }
+  return out;
+}
+function testVoiceLeveling() {
+  const c=ensureAudio();
+  if (!c) return {status:"skip",detail:"Web Audio is unavailable"};
+  const sr=c.sampleRate, n=Math.round(sr*3), source=c.createBuffer(1,n,sr), data=source.getChannelData(0);
+  for(let i=0;i<sr*2;i++) data[i]=(i<sr?.04:.30)*Math.sin(2*Math.PI*220*i/sr);
+  const output=levelVoiceover(source), samples=output.getChannelData(0);
+  function rms(from,to){let sum=0,a=Math.floor(from*sr),b=Math.floor(to*sr);for(let i=a;i<b;i++)sum+=samples[i]*samples[i];return Math.sqrt(sum/(b-a));}
+  const soft=rms(.2,.65), loud=rms(1.35,1.8), silence=rms(2.25,2.75);
+  const ratio=Math.max(soft,loud)/Math.max(.000001,Math.min(soft,loud));
+  const ok=output.length===source.length && ratio<1.6 && silence<.00001;
+  return {ok,detail:ok?`Speech levels within ${Math.round(20*Math.log10(ratio)*10)/10} dB · pauses and timing preserved`:`Level spread ${ratio.toFixed(2)}× · silence ${silence.toFixed(5)}`};
+}
+
 function setVoiceoverBuffer(buf, name) {
-  voState.buffer = buf;
+  const leveled = levelVoiceover(buf);
+  voState.buffer = leveled;
   voState.name = name || "voiceover";
-  voState.duration = buf.duration;
+  voState.duration = leveled.duration;
   voState.offset = clamp(voState.offset, 0, Math.max(0, total - 0.2));
-  talkEnvelope = computeVoiceEnvelope(buf);
+  talkEnvelope = computeVoiceEnvelope(leveled);
   talkEnvelopeRate = 60;
   voState.envelope = talkEnvelope;
   updateVoUI();
-  drawFrame(clamp(state.t, 0, total));
-  return { duration: buf.duration, offset: voState.offset };
+  if (state.playing) play(currentTime());
+  else drawFrame(clamp(state.t, 0, total));
+  return { duration: leveled.duration, offset: voState.offset };
 }
 async function loadVoiceoverFile(file) {
   if (!file) return;
@@ -5825,7 +5893,7 @@ function wireUI() {
   $("#voVolume").addEventListener("input", e => {
     voState.volume = clamp(Number(e.target.value), 0, 1.5);
     $("#voVolVal").textContent = Math.round(voState.volume * 100) + "%";
-    if (Sound.voBus) Sound.voBus.gain.value = 1;
+    if (Sound.voBus) Sound.voBus.gain.setTargetAtTime(voState.volume, Sound.ctx.currentTime, .025);
   });
   $("#voDuck").addEventListener("change", e => { voState.duck = !!e.target.checked; });
   $("#toggleGuides").addEventListener("change", e => {
@@ -5895,7 +5963,7 @@ function boot() {
     applyEpisode, setOrientation, fitStage, recordClip,
     runAllTests, testTextFit, testTimeline, testCadence, testAudioGraph, testAVSync, testExportClip, testAssets,
     layoutCaptionText, capSpec, layoutEndText, buildAudioEvents,
-    setVoiceoverBuffer, loadVoiceoverFile, computeVoiceEnvelope, probeBlobVideo, videoActivity, prepareEncoder, probeRecording, warmUpRecorder,
+    setVoiceoverBuffer, loadVoiceoverFile, computeVoiceEnvelope, levelVoiceover, testVoiceLeveling, probeBlobVideo, videoActivity, prepareEncoder, probeRecording, warmUpRecorder,
     setTalkEnvelope: (env, rate) => { talkEnvelope = env; talkEnvelopeRate = rate || 60; },
     pickMime, mimeExt, fmtBytes, DEFAULT_EPISODE, collectChangePoints,
     EPISODES, PRESET_ORDER, EPISODE_1, EPISODE_2, EPISODE_3, EPISODE_4, EPISODE_5, loadPreset, testPresets, PROP_KINDS,
