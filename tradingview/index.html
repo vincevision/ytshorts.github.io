@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenChart — Free TradingView</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #131722;
+      color: #d1d4dc;
+      font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif;
+      font-size: 13px;
+    }
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+    #tf-bar {
+      height: 34px;
+      background: #1e222d;
+      border-bottom: 1px solid #2a2e39;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .tf-label {
+      color: #787b86;
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 6px;
+      text-transform: uppercase;
+    }
+    .tf-btn {
+      background: transparent;
+      border: none;
+      color: #d1d4dc;
+      padding: 4px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tf-btn:hover { background: #2a2e39; color: #fff; }
+    .tf-btn.active { background: rgba(41, 98, 255, 0.25); color: #6b9bff; }
+    .tf-spacer { flex: 1; }
+    #toggle-wl {
+      background: transparent;
+      color: #d1d4dc;
+      border: 1px solid #2a2e39;
+      border-radius: 4px;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    #toggle-wl:hover { background: #2a2e39; color: #fff; }
+    #main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    #tv-container {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+    }
+    #watchlist {
+      width: 210px;
+      background: #1e222d;
+      border-left: 1px solid #2a2e39;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    #watchlist.hidden { display: none; }
+    .wl-top {
+      padding: 9px 12px;
+      border-bottom: 1px solid #2a2e39;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: #fff;
+    }
+    .wl-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 6px;
+      border-bottom: 1px solid #2a2e39;
+    }
+    .wl-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #787b86;
+      padding: 4px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .wl-tab:hover { color: #d1d4dc; background: #2a2e39; }
+    .wl-tab.active { color: #fff; background: rgba(41, 98, 255, 0.25); }
+    #wl-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .wl-item {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(42, 46, 57, 0.5);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .wl-item:hover { background: #2a2e39; }
+    .wl-item.active {
+      background: rgba(41, 98, 255, 0.18);
+      border-left: 3px solid #2962ff;
+      padding-left: 9px;
+    }
+    .wl-sym { font-weight: 700; color: #fff; }
+    .wl-ex { font-size: 10px; color: #787b86; }
+    #notes-box {
+      border-top: 1px solid #2a2e39;
+      padding: 8px 10px;
+      background: #171b26;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .notes-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #d1d4dc;
+    }
+    .notes-saved { font-size: 10px; color: #26a69a; font-weight: 600; }
+    #pair-notes {
+      width: 100%;
+      height: 110px;
+      background: #131722;
+      color: #d1d4dc;
+      border: 1px solid #2a2e39;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+    #pair-notes:focus { border-color: #2962ff; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="tf-bar">
+      <span class="tf-label">TF</span>
+      <button class="tf-btn" data-iv="1">1m</button>
+      <button class="tf-btn" data-iv="3">3m</button>
+      <button class="tf-btn" data-iv="5">5m</button>
+      <button class="tf-btn active" data-iv="15">15m</button>
+      <button class="tf-btn" data-iv="30">30m</button>
+      <button class="tf-btn" data-iv="45">45m</button>
+      <button class="tf-btn" data-iv="60">1H</button>
+      <button class="tf-btn" data-iv="120">2H</button>
+      <button class="tf-btn" data-iv="180">3H</button>
+      <button class="tf-btn" data-iv="240">4H</button>
+      <button class="tf-btn" data-iv="D">1D</button>
+      <button class="tf-btn" data-iv="W">1W</button>
+      <button class="tf-btn" data-iv="M">1M</button>
+      <div class="tf-spacer"></div>
+      <button id="toggle-wl">☰ Pairs</button>
+    </div>
+
+    <div id="main">
+      <div id="tv-container"></div>
+      <aside id="watchlist">
+        <div class="wl-top">
+          <span>Pairs</span>
+        </div>
+        <div class="wl-tabs">
+          <button class="wl-tab active" data-cat="all">All</button>
+          <button class="wl-tab" data-cat="forex">FX</button>
+          <button class="wl-tab" data-cat="crypto">Crypto</button>
+          <button class="wl-tab" data-cat="stocks">Stocks</button>
+        </div>
+        <div id="wl-list"></div>
+        <div id="notes-box">
+          <div class="notes-hdr">
+            <span id="notes-title">USDJPY Notes & Levels</span>
+            <span id="notes-saved" class="notes-saved">Saved</span>
+          </div>
+          <textarea id="pair-notes" placeholder="Save key levels, zones, bias... (auto-saved per pair)"></textarea>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="https://s3.tradingview.com/tv.js"></script>
+  <script>
+    const PAIRS = [
+      // Forex & Metals
+      { label: 'USDJPY', tv: 'FX:USDJPY', ex: 'FX', cat: 'forex' },
+      { label: 'EURUSD', tv: 'FX:EURUSD', ex: 'FX', cat: 'forex' },
+      { label: 'GBPUSD', tv: 'FX:GBPUSD', ex: 'FX', cat: 'forex' },
+      { label: 'XAUUSD', tv: 'OANDA:XAUUSD', ex: 'GOLD', cat: 'forex' },
+      { label: 'AUDUSD', tv: 'FX:AUDUSD', ex: 'FX', cat: 'forex' },
+      { label: 'GBPJPY', tv: 'FX:GBPJPY', ex: 'FX', cat: 'forex' },
+      { label: 'USDCAD', tv: 'FX:USDCAD', ex: 'FX', cat: 'forex' },
+      // Crypto
+      { label: 'BTCUSDT', tv: 'BINANCE:BTCUSDT', ex: 'BINANCE', cat: 'crypto' },
+      { label: 'ETHUSDT', tv: 'BINANCE:ETHUSDT', ex: 'BINANCE', cat: 'crypto' },
+      { label: 'SOLUSDT', tv: 'BINANCE:SOLUSDT', ex: 'BINANCE', cat: 'crypto' },
+      { label: 'XRPUSDT', tv: 'BINANCE:XRPUSDT', ex: 'BINANCE', cat: 'crypto' },
+      { label: 'BNBUSDT', tv: 'BINANCE:BNBUSDT', ex: 'BINANCE', cat: 'crypto' },
+      // Stocks & Indices
+      { label: 'NAS100', tv: 'CAPITALCOM:US100', ex: 'INDEX', cat: 'stocks' },
+      { label: 'US30', tv: 'CAPITALCOM:US30', ex: 'INDEX', cat: 'stocks' },
+      { label: 'SPX500', tv: 'CAPITALCOM:US500', ex: 'INDEX', cat: 'stocks' },
+      { label: 'NVDA', tv: 'NASDAQ:NVDA', ex: 'NASDAQ', cat: 'stocks' },
+      { label: 'AAPL', tv: 'NASDAQ:AAPL', ex: 'NASDAQ', cat: 'stocks' },
+      { label: 'TSLA', tv: 'NASDAQ:TSLA', ex: 'NASDAQ', cat: 'stocks' },
+    ];
+
+    let activePair = PAIRS.find(p => p.tv === localStorage.getItem('oc_pair')) || PAIRS[0];
+    let activeInterval = localStorage.getItem('oc_iv') || '15';
+    let activeCat = 'all';
+
+    const notesEl = document.getElementById('pair-notes');
+    const notesTitleEl = document.getElementById('notes-title');
+    const notesSavedEl = document.getElementById('notes-saved');
+
+    function loadNotes() {
+      notesTitleEl.textContent = `${activePair.label} Notes & Levels`;
+      notesEl.value = localStorage.getItem(`oc_notes_${activePair.tv}`) || '';
+      notesSavedEl.textContent = 'Saved';
+    }
+
+    notesEl.addEventListener('input', () => {
+      localStorage.setItem(`oc_notes_${activePair.tv}`, notesEl.value);
+      notesSavedEl.textContent = 'Saved';
+    });
+
+    function mountChart() {
+      loadNotes();
+      const container = document.getElementById('tv-container');
+      container.innerHTML = '<div id="tv-chart-widget" style="width:100%;height:100%;"></div>';
+      new TradingView.widget({
+        container_id: 'tv-chart-widget',
+        autosize: true,
+        symbol: activePair.tv,
+        interval: activeInterval,
+        timezone: 'Etc/UTC',
+        theme: 'dark',
+        style: '1',
+        locale: 'en',
+        gridColor: 'rgba(0, 0, 0, 0)',
+        backgroundColor: '#131722',
+        enable_publishing: false,
+        allow_symbol_change: true,
+        hide_side_toolbar: false,
+        hide_top_toolbar: false,
+        hide_volume: true,
+        withdateranges: true,
+        save_image: true,
+        details: false,
+        studies: [],
+        enabled_features: ['use_localstorage_for_settings'],
+        disabled_features: ['create_volume_indicator_by_default'],
+        overrides: {
+          'paneProperties.background': '#131722',
+          'paneProperties.vertGridProperties.color': 'rgba(0, 0, 0, 0)',
+          'paneProperties.horzGridProperties.color': 'rgba(0, 0, 0, 0)',
+        },
+      });
+    }
+
+    function renderWatchlist() {
+      const list = document.getElementById('wl-list');
+      list.innerHTML = '';
+      const items = activeCat === 'all' ? PAIRS : PAIRS.filter(p => p.cat === activeCat);
+      for (const p of items) {
+        const el = document.createElement('div');
+        el.className = 'wl-item' + (p.tv === activePair.tv ? ' active' : '');
+        el.innerHTML = `<span class="wl-sym">${p.label}</span><span class="wl-ex">${p.ex}</span>`;
+        el.addEventListener('click', () => {
+          activePair = p;
+          localStorage.setItem('oc_pair', p.tv);
+          renderWatchlist();
+          mountChart();
+        });
+        list.appendChild(el);
+      }
+    }
+
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.iv === activeInterval);
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeInterval = btn.dataset.iv;
+        localStorage.setItem('oc_iv', activeInterval);
+        mountChart();
+      });
+    });
+
+    document.querySelectorAll('.wl-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.wl-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        renderWatchlist();
+      });
+    });
+
+    const wl = document.getElementById('watchlist');
+    document.getElementById('toggle-wl').addEventListener('click', () => {
+      wl.classList.toggle('hidden');
+    });
+
+    renderWatchlist();
+    mountChart();
+  </script>
+</body>
+</html>
