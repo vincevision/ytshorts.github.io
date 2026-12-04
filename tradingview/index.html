@@ -274,8 +274,10 @@
       { label: 'TSLA', tv: 'NASDAQ:TSLA', ex: 'NASDAQ', cat: 'stocks' },
     ];
 
+    const VALID_IVS = ['1','3','5','15','30','45','60','120','180','240','D','W','M'];
     let activePair = PAIRS.find(p => p.tv === localStorage.getItem('oc_pair')) || PAIRS[0];
-    let activeInterval = localStorage.getItem('oc_iv') || '15';
+    let savedIv = localStorage.getItem('oc_iv');
+    let activeInterval = VALID_IVS.includes(savedIv) ? savedIv : '15';
     let activeCat = 'all';
     const DEFAULT_COLORS = { up: '#26a69a', down: '#ef5350', bg: '#131722' };
     let chartColors = Object.assign({}, DEFAULT_COLORS, JSON.parse(localStorage.getItem('oc_colors') || '{}'));
@@ -398,7 +400,8 @@
         const next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
         remSec = Math.max(0, Math.floor((next.getTime() - now) / 1000));
       } else {
-        const ivSec = parseInt(activeInterval, 10) * 60;
+        const minsIv = parseInt(activeInterval, 10);
+        const ivSec = (Number.isFinite(minsIv) && minsIv > 0 ? minsIv : 15) * 60;
         const curSec = Math.floor(now / 1000);
         remSec = ivSec - (curSec % ivSec);
       }
