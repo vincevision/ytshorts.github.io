@@ -1,5 +1,36 @@
 # ytshorts.github.io
 
+## OpenChart — Free TradingView Web & Desktop App
+
+Live on GitHub Pages: **https://vincevision.github.io/ytshorts.github.io/tradingview/**
+
+### Features
+- Live real-time market data for **Forex**, **Gold**, **Crypto**, **Indices**, and **Stocks**
+- Full TradingView **drawing tools** & **all timeframes** (`1m` – `1M`)
+- Live **candle close countdown timer** in the top bar
+- **Chart Settings (⚙)** to customize bullish/bearish candle colors and background (saved locally)
+- No volume bars & no background grid
+- Collapsible **Pairs** watchlist + auto-saved **per-pair Notes & Key Levels**
+
+### Clone & Run Desktop App Locally
+```bash
+git clone https://github.com/vincevision/ytshorts.github.io.git
+cd ytshorts.github.io/tradingview
+npm install
+npm start
+```
+
+### Build Desktop Installers
+- **Linux (`.deb`)**: `npm run build:linux` → `dist/openchart_1.0.0_amd64.deb`
+- **Windows (`.exe`)**: `npm run build:win` → `dist/OpenChart Setup 1.0.0.exe`
+- **macOS (`.dmg`)**: `npm run build:mac` → `dist/OpenChart-1.0.0.dmg`
+
+Pre-built installers are also generated automatically in the **Actions** tab (**Build OpenChart Desktop Apps**).
+
+---
+
+## Cartoon Short (`index.html`)
+
 One self-contained `index.html` that animates a cartoon Short — no libraries, no
 network, no build step. Open the file in Chrome and it runs offline.
 
