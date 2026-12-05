@@ -29,44 +29,22 @@ Pre-built installers are also generated automatically in the **Actions** tab (**
 
 ---
 
-## Cartoon Short (`index.html`)
+# Offline Documentary & Shorts Studio
 
-One self-contained `index.html` that animates a cartoon Short — no libraries, no
-network, no build step. Open the file in Chrome and it runs offline.
+`index.html` is the entire application: open it directly in desktop Chrome, online or offline. It uses Canvas 2D, Web Audio, and MediaRecorder; no libraries, API keys, network services, or external assets are needed.
 
-## What it does
+## Inside Fort Knox documentary
 
-- **1080 × 1920** vertical preview by default, with an instant **1920 × 1080** toggle.
-- **Preview / Restart / Render & Download.** Export records the canvas at 30 fps with the
-  Web Audio soundtrack (MP4/H.264 when the browser's encoder behaves, WebM VP9/Opus
-  otherwise — the encoder is probed and the file is verified before download).
-- **Episode 1 – "Wrong Transfer"**, 35 s: phone buzzes with a $5,000 transfer, the landlord
-  bangs on the door, an unknown caller says it was her brother's tuition, Leo sends it back,
-  and the next morning his interviewer turns out to be the caller.
-- **Scenes are data.** The JSON box holds the whole episode (backgrounds, camera moves,
-  character keys, captions, events, end card). Duplicate a scene or paste a new episode;
-  no code changes needed. *Reset* restores Episode 1.
-- **Voiceover upload** is mixed into the export (with music ducking), and scene timings are
-  editable in the scene list or directly in the JSON.
+The page opens to an eight-minute, 1920 × 1080 documentary with nine chapters, generated illustrations, captions, music and effects. The graphics are conceptual illustrations, not actual vault footage or a floor plan. Use **Short Studio** in the header to return to the five existing cartoon episodes.
 
-## Controls
+- Preview, scrub, restart, or click a chapter to jump to it.
+- Upload one continuous voiceover. It starts at the beginning of the film and is levelled without changing its timing. Music and voiceover levels can be adjusted independently.
+- Change the chapter start times in seconds and apply them, or edit the complete scene JSON. The first chapter begins at zero; later starts must increase and be earlier than the total duration. `shotDuration` must be 3–5 seconds. Captions follow the scene JSON; they are not automatically transcribed from the audio.
+- Render a selected chapter or the full film. A chapter export uses the corresponding segment of the uploaded full-length voiceover. Rendering is in real time, so keep the tab visible and the computer awake. Eight minutes of video takes about eight minutes to render and can use substantial memory and disk space.
+- The app probes MP4 first and falls back to WebM if the probe fails; it also checks the final recorded picture for black or static frames. Some browsers cannot record all formats. Use the **Test export, sync & text fit** button for a short diagnostic; it reports an inconclusive sync check rather than treating one as a pass.
 
-| | |
-|---|---|
-| Space | play / pause |
-| R | restart |
-| ← / → | step 1 s |
-| E | export |
-| T | tests panel |
+Edits and uploads are held locally in the current page session. Copy the scene JSON elsewhere if you want to preserve your edits after reloading; uploaded audio must be selected again.
 
-## Self-tests
+## Cartoon Shorts
 
-The right-hand panel runs nine checks in the real browser: timeline bounds, caption fit in
-both orientations, visual-change cadence, audio cue coverage, offline self-containment,
-audio graph, recorded A/V sync probe, and a real 3.2 s export.
-
-## Notes for export
-
-Rendering happens in real time — keep the tab focused and visible until it finishes. Chrome's
-MP4 encoder can be unreliable in some builds, so the app records a short probe first and falls
-back to WebM automatically; the container can also be pinned in the Output panel.
+The existing Short Studio retains Episodes 1–5, its portrait and landscape modes, scene editing, voiceovers and render controls. In Short Studio, the button in the lower-right corner returns to the documentary workspace.
