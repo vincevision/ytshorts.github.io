@@ -48,3 +48,9 @@ Edits and uploads are held locally in the current page session. Copy the scene J
 ## Cartoon Shorts
 
 The existing Short Studio retains Episodes 1–5, its portrait and landscape modes, scene editing, voiceovers and render controls. In Short Studio, the button in the lower-right corner returns to the documentary workspace.
+
+## Leo: He Found $2 Million on the Last Train
+
+The long-form workspace adds a 5:20, 16:9 Leo story without replacing the Shorts or Fort Knox. Open it from either workspace, or visit the site with `?episode=last-train`. It includes the scripted narration, animated jointed characters, procedural music and effects, nine selectable scenes, scene-duration controls and a continuous voiceover upload. Uploaded narration replaces the built-in narrator; the boss's dialogue remains. The captions are scripted rather than transcribed from uploaded audio. Scene durations shift later scenes, and the built-in narration moves with its scene; uploaded audio stays aligned to the full timeline.
+
+Preview a selected scene on its own or render it individually. Full and scene exports run at 30 fps in real time, and a short test checks text fit, motion, video and A/V sync. Keep the tab visible and inspect the downloaded result before sharing. Edits and uploads are session-only.
