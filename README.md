@@ -51,6 +51,11 @@ The existing Short Studio retains Episodes 1–5, its portrait and landscape mod
 
 ## Leo: He Found $2 Million on the Last Train
 
-The long-form workspace adds a 5:20, 16:9 Leo story without replacing the Shorts or Fort Knox. Open it from either workspace, or visit the site with `?episode=last-train`. It includes the scripted narration, animated jointed characters, procedural music and effects, nine selectable scenes, scene-duration controls and a continuous voiceover upload. Uploaded narration replaces the built-in narrator; the boss's dialogue remains. The captions are scripted rather than transcribed from uploaded audio. Scene durations shift later scenes, and the built-in narration moves with its scene; uploaded audio stays aligned to the full timeline.
+Open the long-form workspace from either studio or visit `?episode=last-train`. The supplied script is included as one continuous narration file; upload one complete audio file to replace it. The timeline targets the decoded narration duration plus one second. The app trims excess trailing WebM packets after recording; packet rounding can cause a small timing difference. The source is started once per full playback or render, and scene changes do not restart it.
 
-Preview a selected scene on its own or render it individually. Full and scene exports run at 30 fps in real time, and a short test checks text fit, motion, video and A/V sync. Keep the tab visible and inspect the downloaded result before sharing. Edits and uploads are session-only.
+- While the narration plays, use **Tap to mark next scene** to set each scene's start. The remaining starts are spread over the time left. You can also edit starts manually; the first start is zero and all later starts must be increasing and earlier than the end of the audio.
+- The supplied script is shown as captions on the audio clock. Caption timing is estimated within each scene, not automatically transcribed from your uploaded recording. Use the scene marks to adjust it.
+- Full export is real-time 1920 × 1080 WebM at 30 fps. It begins after the narration is decoded. Music stays low under the voice. Keep the tab visible; if it is hidden during recording the app warns you.
+- The short diagnostic tests picture motion, caption fit and A/V sync. A full render separately compares decoded recorded audio to the narration from beginning through its final audible section when the browser can decode it; the app reports if that comparison is unavailable or inconclusive.
+
+Edits and uploads are session-only. Explicitly restarting playback begins the narration again; selecting or retiming scenes does not.
