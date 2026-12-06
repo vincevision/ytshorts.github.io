@@ -59,3 +59,11 @@ Open the long-form workspace from either studio or visit `?episode=last-train`. 
 - The short diagnostic tests picture motion, caption fit and A/V sync. A full render separately compares decoded recorded audio to the narration from beginning through its final audible section when the browser can decode it; the app reports if that comparison is unavailable or inconclusive.
 
 Edits and uploads are session-only. Explicitly restarting playback begins the narration again; selecting or retiming scenes does not.
+
+## The Deepest Hole
+
+Open the 16:9 documentary from any studio or visit `?episode=deepest-hole`. The included narration is synthesized in sections and joined into **one continuous audio file**, not a single-take recording. You can upload a complete audio file instead. Full playback and exports start one narration source; chapter exports use the corresponding audio slice. The included timeline is about 4:26 including a one-second tail. To retain the full script, the final chapters begin earlier than the original 3:50 and 4:15 outline, and the last chapter is longer than 15 seconds. Timing and captions are estimates; use the chapter marks to align them with a replacement voiceover.
+
+- Illustrations, sound effects and background audio are generated in the browser. Visuals are conceptual, not documentary footage.
+- Edit the eight chapter starts and scene JSON, or mark chapter starts while the narration plays without restarting it. Shot duration must be 3–5 seconds. Uploads and changes stay in the page session.
+- The diagnostic checks a short WebM for picture motion and A/V synchronization. Full and chapter exports are recorded in real time; keep the tab visible and the device awake. The full export checks narration through its end when decoding permits and checks the finished picture. Very short chapter selections may not contain enough visual motion to pass the picture check.
